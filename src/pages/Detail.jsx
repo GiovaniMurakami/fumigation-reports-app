@@ -1228,7 +1228,7 @@ export function Detail({ shared = false }) {
               )}
               <label className="dropzone edit-photo-dropzone">
                 <b>Adicionar novas fotos</b>
-                <span>JPG, PNG ou WebP - máximo 10 MB por foto</span>
+                <span>JPG, PNG ou WebP · otimizado automaticamente · máx. 10 MB</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -1379,7 +1379,7 @@ export function Detail({ shared = false }) {
               </div>
               <label className="dropzone edit-photo-dropzone">
                 <b>Adicionar fotos</b>
-                <span>JPG, PNG ou WebP · máximo 10 MB por foto</span>
+                <span>JPG, PNG ou WebP · otimizado automaticamente · máx. 10 MB</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"

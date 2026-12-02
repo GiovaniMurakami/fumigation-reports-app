@@ -1,3 +1,5 @@
+import { otimizarImagemParaWebp } from "./utils/optimizeImage";
+
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
 
 if (import.meta.env.PROD && !configuredApiUrl) {
@@ -118,9 +120,26 @@ export const api = {
   compartilhar: (id) => request(`/relatorios/${id}/compartilhar`, { method: "POST" }),
   publico: (token) => request(`/publico/relatorios/${encodeURIComponent(token)}`, {}, false),
   async upload(file) {
-    const signed = await request("/uploads/url", { method: "POST", body: JSON.stringify({ nome: file.name, contentType: file.type, tamanho: file.size }) });
-    const upload = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+    const otimizado = await otimizarImagemParaWebp(file);
+    const signed = await request("/uploads/url", {
+      method: "POST",
+      body: JSON.stringify({
+        nome: otimizado.name,
+        contentType: otimizado.type,
+        tamanho: otimizado.size,
+      }),
+    });
+    const upload = await fetch(signed.uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": otimizado.type },
+      body: otimizado,
+    });
     if (!upload.ok) throw new Error(`Falha ao enviar ${file.name}.`);
-    return { url: signed.url, chave: signed.chave, nome: file.name, contentType: file.type };
+    return {
+      url: signed.url,
+      chave: signed.chave,
+      nome: otimizado.name,
+      contentType: otimizado.type,
+    };
   },
 };

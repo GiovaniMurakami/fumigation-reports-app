@@ -815,7 +815,7 @@ export function NewReport() {
           <FormSection number="04" title="Evidências fotográficas">
             <label className="dropzone">
               <b>Evidências fotográficas</b>
-              <span>JPG, PNG ou WebP • máximo 10 MB por foto</span>
+              <span>JPG, PNG ou WebP • otimizado automaticamente • máx. 10 MB</span>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
