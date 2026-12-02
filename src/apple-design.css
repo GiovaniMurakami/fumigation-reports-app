@@ -1011,6 +1011,15 @@ body {
 .image-dropzone.is-dragover b {
   color: var(--apple-tint, #14743c);
 }
+
+.image-dropzone.is-busy {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.image-dropzone-error {
+  margin: 8px 0 0;
+}
 .edit-new-files button {
   width: 24px;
   height: 24px;

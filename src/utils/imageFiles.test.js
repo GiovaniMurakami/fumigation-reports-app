@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { filtrarArquivosImagem } from "./imageFiles.js";
+import { coletarImagensDeEntrada, filtrarArquivosImagem } from "./imageFiles.js";
 
-const fakeFile = (type, size = 1024) => ({ type, size, name: "x" });
+const fakeFile = (type, size = 1024, name = "x") => ({ type, size, name });
 
 describe("filtrarArquivosImagem", () => {
   it("aceita jpeg/png/webp dentro do limite", () => {
@@ -25,5 +25,16 @@ describe("filtrarArquivosImagem", () => {
       ]).length,
       0,
     );
+  });
+});
+
+describe("coletarImagensDeEntrada", () => {
+  it("mantém imagens soltas e ignora não-imagem sem zip", async () => {
+    const imagens = await coletarImagensDeEntrada([
+      fakeFile("image/jpeg", 1000, "a.jpg"),
+      fakeFile("application/pdf", 1000, "doc.pdf"),
+    ]);
+    assert.equal(imagens.length, 1);
+    assert.equal(imagens[0].name, "a.jpg");
   });
 });
