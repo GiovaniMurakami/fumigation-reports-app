@@ -79,7 +79,8 @@ export const formCatalog = {
         "Carregamento",
         "Termonebulização",
         "Limpeza de armazém",
-        "Serviços de manutenção"
+        "Serviços de manutenção",
+        "Serviços Gerais"
       ]
     },
     {
@@ -131,7 +132,8 @@ export const formCatalog = {
     "Carregamento",
     "Termonebulização",
     "Limpeza de armazém",
-    "Serviços de manutenção"
+    "Serviços de manutenção",
+    "Serviços Gerais"
   ],
   "controlToSection": {
     "Captura de pombos": "Captura de pombos",
@@ -147,10 +149,12 @@ export const formCatalog = {
     "Carregamento": "Carregamento",
     "Termonebulização": "Termonebulização ",
     "Limpeza de armazém": "Controle e limpeza estrutural",
-    "Serviços de manutenção": "Serviços de manutenção"
+    "Serviços de manutenção": "Serviços de manutenção",
+    "Serviços Gerais": "Serviços Gerais"
   },
   "sections": {
     "Carregamento": [],
+    "Serviços Gerais": [],
     "Captura de pombos": [
       {
         "section": "Captura de pombos",

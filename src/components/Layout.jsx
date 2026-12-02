@@ -67,6 +67,14 @@ export function Layout({ children }) {
                   Usuários
                 </button>
               )}
+              {isAdmin && (
+                <button
+                  className="link"
+                  onClick={() => (setNavOpen(false), navigate("/whatsapp/previa"))}
+                >
+                  WhatsApp
+                </button>
+              )}
               <button
                 className="link"
                 onClick={() => {

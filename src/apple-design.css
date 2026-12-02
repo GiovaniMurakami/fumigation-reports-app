@@ -1459,3 +1459,254 @@ body {
     transform: none;
   }
 }
+
+.users-admin-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(340px, 1.1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.users-admin-list-panel,
+.users-admin-editor {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--apple-separator);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(25, 49, 33, 0.03);
+}
+
+.users-admin-editor {
+  position: sticky;
+  top: 88px;
+}
+
+.users-search {
+  margin-bottom: 16px;
+}
+
+.users-group + .users-group {
+  margin-top: 18px;
+}
+
+.users-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.users-group-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.users-group-head span {
+  color: var(--apple-secondary-label);
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(23, 64, 36, 0.07);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+.users-list-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.users-list-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--apple-separator);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 12px;
+  color: inherit;
+}
+
+.users-list-item:hover {
+  border-color: rgba(20, 116, 60, 0.28);
+  background: #fff;
+}
+
+.users-list-item.active {
+  border-color: rgba(20, 116, 60, 0.42);
+  background: #edf5e3;
+  box-shadow: inset 0 0 0 1px rgba(20, 116, 60, 0.08);
+}
+
+.users-list-item.is-pending {
+  border-color: rgba(180, 120, 20, 0.28);
+}
+
+.users-list-copy {
+  min-width: 0;
+}
+
+.users-list-copy h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.users-list-copy p {
+  margin: 4px 0 8px;
+  color: var(--apple-secondary-label);
+  font-size: 13px;
+}
+
+.users-empty-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.users-editor-empty {
+  min-height: 280px;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  text-align: center;
+  color: var(--apple-secondary-label);
+}
+
+.users-editor-empty b {
+  color: var(--apple-label);
+  font-size: 16px;
+}
+
+.users-editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.users-editor-head h2 {
+  margin: 4px 0;
+  font-size: 22px;
+}
+
+.users-editor-head p {
+  margin: 0;
+  color: var(--apple-secondary-label);
+  font-size: 13px;
+}
+
+.users-editor-section + .users-editor-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--apple-separator);
+}
+
+.users-editor-section h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.users-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.users-section-hint {
+  margin: 0 0 12px;
+  color: var(--apple-secondary-label);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.users-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--apple-label);
+}
+
+.users-switch input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--apple-tint);
+}
+
+.users-role-options {
+  display: grid;
+  gap: 8px;
+}
+
+.users-role-option {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  border: 1px solid var(--apple-separator);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 12px;
+  cursor: pointer;
+}
+
+.users-role-option.selected {
+  border-color: rgba(20, 116, 60, 0.42);
+  background: #edf5e3;
+}
+
+.users-role-option input {
+  margin-top: 3px;
+  accent-color: var(--apple-tint);
+}
+
+.users-role-option b {
+  display: block;
+  font-size: 14px;
+}
+
+.users-role-option small {
+  display: block;
+  margin-top: 2px;
+  color: var(--apple-secondary-label);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.users-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--apple-separator);
+}
+
+.users-dirty {
+  color: #9a6700;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.users-editor-actions .primary {
+  min-width: 180px;
+}
+
+@media (max-width: 900px) {
+  .users-admin-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .users-admin-editor {
+    position: static;
+  }
+}

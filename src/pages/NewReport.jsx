@@ -315,6 +315,14 @@ export function NewReport() {
           form.dadosAtividade,
           "captura_pombos_observacao",
         );
+      if (
+        sectionName === "Serviços Gerais" &&
+        valueOf(form.dadosAtividade, "servicos_gerais_observacao")
+      )
+        dados.Observação = valueOf(
+          form.dadosAtividade,
+          "servicos_gerais_observacao",
+        );
       const repeatableDados = repeatableTrapSections.has(sectionName)
         ? {
             [sectionName]: (repeatableValues[sectionName] || [])
@@ -405,7 +413,9 @@ export function NewReport() {
         placaVeiculo:
           controle === "Carregamento"
             ? valueOf(form.dadosAtividade, "carregamento_placa_veiculo")
-            : undefined,
+            : controle === "Fumigação"
+              ? valueOf(form.dadosAtividade, "fumigacao_placa_veiculo")
+              : undefined,
         dataTratamento,
         dataInicio,
         dataFim,
@@ -660,6 +670,14 @@ export function NewReport() {
                       onChange={(value) => setActivity(field.key, value)}
                     />
                   ))}
+                  <Field
+                    label="Placa do veículo"
+                    value={valueOf(form.dadosAtividade, "fumigacao_placa_veiculo")}
+                    onChange={(value) =>
+                      setActivity("fumigacao_placa_veiculo", value.toUpperCase())
+                    }
+                    placeholder="Ex.: ABC1D23"
+                  />
                 </div>
               </>
             )}
@@ -740,6 +758,20 @@ export function NewReport() {
                     }
                   />
                 </>
+              )}
+              {sectionName === "Serviços Gerais" && (
+                <Field
+                  label="Observação do serviço"
+                  as="textarea"
+                  rows="4"
+                  value={valueOf(
+                    form.dadosAtividade,
+                    "servicos_gerais_observacao",
+                  )}
+                  onChange={(value) =>
+                    setActivity("servicos_gerais_observacao", value)
+                  }
+                />
               )}
             </div>
             {sectionName === "Captura de ninhos" && (

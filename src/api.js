@@ -122,4 +122,5 @@ export const api = {
     if (!upload.ok) throw new Error(`Falha ao enviar ${file.name}.`);
     return { url: signed.url, chave: signed.chave, nome: file.name, contentType: file.type };
   },
+  segmentarPreviaWhatsapp: (body) => request("/whatsapp/previa/segmentar", { method: "POST", body: JSON.stringify(body) }),
 };

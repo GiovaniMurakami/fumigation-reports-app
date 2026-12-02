@@ -6,6 +6,7 @@ import { AppleIcon } from "../components/AppleIcon";
 import { DateInput } from "../components/DateInput";
 import { Layout } from "../components/Layout";
 import { formatDate, formatDateOnly } from "../utils/formatters";
+import { filtrarPastasPorTipos } from "../utils/reportAccess";
 
 const PAGE_SIZE = 20;
 const OVERVIEW_LIMIT = 100;
@@ -218,7 +219,10 @@ export function Dashboard() {
     load(appliedQuery, 1, appliedDataOs, "", OVERVIEW_LIMIT);
     loadLatest(appliedQuery, appliedDataOs);
   };
-  const controlFolders = [...buildControlFolders(items).values()];
+  const controlFolders = filtrarPastasPorTipos(
+    [...buildControlFolders(items).values()],
+    auth?.usuario?.tiposControle,
+  );
   const sortedItems = sortRecent(items);
   const dailyGroups = [...buildDailyGroups(items).values()];
   const isDailyView = viewMode === "days" && !selectedControl;

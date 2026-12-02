@@ -6,7 +6,7 @@ import { AppleIcon } from "../components/AppleIcon";
 import { DateInput } from "../components/DateInput";
 import { Layout } from "../components/Layout";
 import { formCatalog } from "../formTemplates";
-import { dateToIso, toDateTimeInputValue } from "../utils/dateTime";
+import { dateToIso, nowDateTimeInputValue, toDateTimeInputValue } from "../utils/dateTime";
 import { formatDate, formatValue } from "../utils/formatters";
 import {
   fieldLabel,
@@ -15,6 +15,11 @@ import {
   shouldHideField,
   technicianResponsibleLabel,
 } from "../utils/reportFields";
+import {
+  CHAVE_DATA_AERACAO,
+  montarDadosAeracao,
+  relatorioEstaAerado,
+} from "../utils/reportAccess";
 
 const normalizeControlName = (value) =>
   value === "Arm. Feromônio - Epdópterus"
@@ -113,11 +118,11 @@ const serviceDataValueToInput = (field, value) => {
 };
 
 const fixedServiceFieldsForReport = (item) => {
-  if (item.tipoControle === "Carregamento") {
+  if (item.tipoControle === "Carregamento" || item.tipoControle === "Serviços Gerais") {
     return [
       {
         key: "Observação",
-        label: "Observação",
+        label: item.tipoControle === "Serviços Gerais" ? "Observação do serviço" : "Observação",
         type: "paragrafo",
         options: [],
       },
@@ -339,6 +344,10 @@ export function Detail({ shared = false }) {
   const [dragOverFileIndex, setDragOverFileIndex] = useState(null);
   const [sortAnimationId, setSortAnimationId] = useState(0);
   const [newFilePreviews, setNewFilePreviews] = useState({});
+  const [aeracaoOpen, setAeracaoOpen] = useState(false);
+  const [aeracaoForm, setAeracaoForm] = useState({ data: "", fotos: [] });
+  const [savingAeracao, setSavingAeracao] = useState(false);
+  const [aeracaoUploadProgress, setAeracaoUploadProgress] = useState(null);
   const canWrite =
     auth?.usuario?.role === "admin" || auth?.usuario?.role === "funcionario";
   const canManageReport = !shared && auth?.usuario?.role === "admin";
@@ -567,6 +576,55 @@ export function Detail({ shared = false }) {
     setDragOverFileIndex(null);
   }
 
+  function openAeracaoModal() {
+    setError("");
+    setAeracaoForm({ data: nowDateTimeInputValue(), fotos: [] });
+    setAeracaoUploadProgress(null);
+    setAeracaoOpen(true);
+  }
+
+  function closeAeracaoModal() {
+    if (savingAeracao) return;
+    setAeracaoOpen(false);
+    setAeracaoForm({ data: "", fotos: [] });
+    setAeracaoUploadProgress(null);
+  }
+
+  async function registrarAeracao(event) {
+    event.preventDefault();
+    if (!item || item.tipoControle !== "Fumigação" || relatorioEstaAerado(item.dados)) return;
+    const dataIso = dateToIso(aeracaoForm.data);
+    if (!dataIso) {
+      setError("Informe a data e hora da aeração.");
+      return;
+    }
+    if (!aeracaoForm.fotos.length) {
+      setError("Anexe ao menos uma foto da aeração.");
+      return;
+    }
+
+    setSavingAeracao(true);
+    setError("");
+    try {
+      setAeracaoUploadProgress({ done: 0, total: aeracaoForm.fotos.length });
+      const novasFotos = await uploadFiles(aeracaoForm.fotos, (done) =>
+        setAeracaoUploadProgress({ done, total: aeracaoForm.fotos.length }),
+      );
+      const updated = await api.atualizar(item.id, {
+        dados: montarDadosAeracao(item.dados, dataIso),
+        fotos: [...(item.fotos || []), ...novasFotos],
+      });
+      setItem(updated);
+      setAeracaoOpen(false);
+      setAeracaoForm({ data: "", fotos: [] });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSavingAeracao(false);
+      setAeracaoUploadProgress(null);
+    }
+  }
+
   async function saveEdit(event) {
     event.preventDefault();
     setSavingEdit(true);
@@ -716,6 +774,15 @@ export function Detail({ shared = false }) {
           </div>
           {canManageReport && (
             <div className="admin-report-actions" aria-label="Ações administrativas do relatório">
+              {item.tipoControle === "Fumigação" && !relatorioEstaAerado(item.dados) && (
+                <button
+                  className="secondary"
+                  onClick={openAeracaoModal}
+                  type="button"
+                >
+                  Registrar aeração
+                </button>
+              )}
               <button className="secondary" onClick={openEditModal}>
                 Editar relatório
               </button>
@@ -788,6 +855,17 @@ export function Detail({ shared = false }) {
               <div>
                 <dt>Placa do veículo</dt>
                 <dd>{item.placaVeiculo}</dd>
+              </div>
+            )}
+            {item.tipoControle === "Fumigação" && relatorioEstaAerado(item.dados) && (
+              <div>
+                <dt>Aeração</dt>
+                <dd>
+                  Aerado
+                  {item.dados?.[CHAVE_DATA_AERACAO]
+                    ? ` · ${formatDate(item.dados[CHAVE_DATA_AERACAO])}`
+                    : ""}
+                </dd>
               </div>
             )}
             {!isLoadingReport && (
@@ -959,11 +1037,13 @@ export function Detail({ shared = false }) {
                     <span>Produto</span>
                     <input value={editForm.produto} onChange={(e) => updateEditField("produto", e.target.value)} />
                   </label>
-                  <label className="field">
-                    <span>Placa do veículo</span>
-                    <input value={editForm.placaVeiculo} onChange={(e) => updateEditField("placaVeiculo", e.target.value.toUpperCase())} />
-                  </label>
                 </>
+              )}
+              {(isLoadingReport || item.tipoControle === "Fumigação") && (
+                <label className="field">
+                  <span>Placa do veículo</span>
+                  <input value={editForm.placaVeiculo} onChange={(e) => updateEditField("placaVeiculo", e.target.value.toUpperCase())} />
+                </label>
               )}
               {item.dataInicio && (
                 <label className="field">
@@ -1260,6 +1340,94 @@ export function Detail({ shared = false }) {
               </button>
               <button className="primary" type="submit" disabled={savingEdit}>
                 {savingEdit ? "Salvando..." : "Salvar alterações"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      {aeracaoOpen && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Registrar aeração">
+          <form className="modal-card edit-report-modal" onSubmit={registrarAeracao}>
+            <div className="modal-head">
+              <div>
+                <p className="eyebrow">FUMIGAÇÃO</p>
+                <h2>Registrar aeração</h2>
+              </div>
+              <button className="modal-close" onClick={closeAeracaoModal} type="button">
+                ×
+              </button>
+            </div>
+            <div className="dynamic-grid">
+              <label className="field">
+                <span>Data e hora da aeração</span>
+                <DateInput
+                  withTime
+                  value={aeracaoForm.data}
+                  onChange={(value) =>
+                    setAeracaoForm((current) => ({ ...current, data: value }))
+                  }
+                />
+              </label>
+            </div>
+            <div className="edit-photos">
+              <div className="modal-subhead">
+                <h3>Fotos da aeração</h3>
+                <span className="muted">
+                  {aeracaoForm.fotos.length} selecionada
+                  {aeracaoForm.fotos.length !== 1 && "s"}
+                </span>
+              </div>
+              <label className="dropzone edit-photo-dropzone">
+                <b>Adicionar fotos</b>
+                <span>JPG, PNG ou WebP · máximo 10 MB por foto</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  onChange={(event) =>
+                    setAeracaoForm((current) => ({
+                      ...current,
+                      fotos: [
+                        ...current.fotos,
+                        ...Array.from(event.target.files || []),
+                      ],
+                    }))
+                  }
+                />
+              </label>
+              {aeracaoForm.fotos.length > 0 && (
+                <div className="edit-new-file-list">
+                  {aeracaoForm.fotos.map((file, index) => (
+                    <div className="edit-photo-item edit-new-file-item" key={fileKey(file, index)}>
+                      <span>{file.name}</span>
+                      <button
+                        className="link"
+                        type="button"
+                        onClick={() =>
+                          setAeracaoForm((current) => ({
+                            ...current,
+                            fotos: current.fotos.filter((_, fileIndex) => fileIndex !== index),
+                          }))
+                        }
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {aeracaoUploadProgress && (
+                <p className="muted">
+                  Enviando fotos {aeracaoUploadProgress.done}/{aeracaoUploadProgress.total}…
+                </p>
+              )}
+            </div>
+            <div className="modal-actions">
+              <button className="secondary" onClick={closeAeracaoModal} type="button" disabled={savingAeracao}>
+                Cancelar
+              </button>
+              <button className="primary" type="submit" disabled={savingAeracao}>
+                {savingAeracao ? "Registrando…" : "Confirmar aeração"}
               </button>
             </div>
           </form>

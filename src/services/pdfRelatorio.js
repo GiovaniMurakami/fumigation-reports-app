@@ -20,6 +20,7 @@ const titleByType = {
   "Termonebulização": "RELATÓRIO DE TERMONEBULIZAÇÃO",
   "Limpeza de armazém": "RELATÓRIO DE LIMPEZA DE ARMAZÉM",
   "Serviços de manutenção": "RELATÓRIO DE SERVIÇO DE MANUTENÇÃO",
+  "Serviços Gerais": "RELATÓRIO DE SERVIÇOS GERAIS",
 };
 
 const textValue = value => {
