@@ -14,7 +14,7 @@ import { formatDate, formatDateOnly } from "../utils/formatters";
 import { filtrarPastasPorTipos } from "../utils/reportAccess";
 
 const PAGE_SIZE = 20;
-const OVERVIEW_LIMIT = 100;
+const OVERVIEW_LIMIT = 40;
 
 const normalizeControlName = (value) =>
   value === "Arm. Feromônio - Epdópterus"
@@ -220,13 +220,7 @@ export function Dashboard() {
   const loadOverview = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
     setLoading(true);
     try {
-      const [listResponse, pastas, latestResponse] = await Promise.all([
-        api.listar({
-          lote,
-          dataOs: dataOsFiltro,
-          pagina: 1,
-          limite: OVERVIEW_LIMIT,
-        }),
+      const [pastas, latestResponse] = await Promise.all([
         fetchPastas(lote, dataOsFiltro),
         api.listar({
           lote,
@@ -236,9 +230,39 @@ export function Dashboard() {
           limite: 9,
         }),
       ]);
-      const itens = applyListResponse(listResponse, 1, OVERVIEW_LIMIT);
-      applyPastas(pastas, itens);
-      setLatestItems(latestResponse.itens || []);
+      const latest = latestResponse.itens || [];
+      setLatestItems(latest);
+      setItems(latest);
+
+      if (Array.isArray(pastas)) {
+        applyPastas(pastas, latest);
+        const totalPastas = pastas.reduce((sum, pasta) => sum + (Number(pasta.total) || 0), 0);
+        setPagination({
+          pagina: 1,
+          limite: OVERVIEW_LIMIT,
+          total: totalPastas || latestResponse.paginacao?.total || latest.length,
+          totalPaginas: 1,
+          temProximaPagina: false,
+          temPaginaAnterior: false,
+        });
+      } else {
+        // Sem aggregate: amostra leve só para montar pastas de fallback.
+        const fallback = await api.listar({
+          lote,
+          dataOs: dataOsFiltro,
+          pagina: 1,
+          limite: OVERVIEW_LIMIT,
+        });
+        applyPastas(null, fallback.itens || latest);
+        setPagination(fallback.paginacao || {
+          pagina: 1,
+          limite: OVERVIEW_LIMIT,
+          total: fallback.itens?.length || latest.length,
+          totalPaginas: 1,
+          temProximaPagina: false,
+          temPaginaAnterior: false,
+        });
+      }
     } finally {
       setLoading(false);
     }
