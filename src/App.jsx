@@ -7,7 +7,6 @@ import { EmpresasAdmin } from "./pages/EmpresasAdmin";
 import { Login } from "./pages/Login";
 import { NewReport } from "./pages/NewReport";
 import { UsersAdmin } from "./pages/UsersAdmin";
-import { WhatsappPrevia } from "./pages/WhatsappPrevia";
 
 export function App() {
   return (
@@ -45,14 +44,6 @@ export function App() {
             element={
               <Guard>
                 <UsersAdmin />
-              </Guard>
-            }
-          />
-          <Route
-            path="/whatsapp/previa"
-            element={
-              <Guard>
-                <WhatsappPrevia />
               </Guard>
             }
           />
