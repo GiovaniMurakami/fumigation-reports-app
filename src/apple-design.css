@@ -171,22 +171,25 @@ body {
 .folder-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 18px;
+  align-items: start;
 }
 .folder-card {
   display: grid;
-  grid-template-rows: auto auto;
-  gap: 12px;
+  grid-template-rows: 148px 64px;
+  gap: 10px;
+  width: 100%;
   min-width: 0;
+  height: 222px;
   border: 0;
   background: transparent;
   color: inherit;
   text-align: left;
   padding: 0;
-  transition: transform 0.22s ease;
+  transition: transform 0.2s ease;
 }
 .folder-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
 }
 .folder-card:focus-visible {
   outline: 0;
@@ -194,60 +197,55 @@ body {
 .folder-card:focus-visible .folder-body {
   box-shadow:
     0 0 0 4px rgba(20, 116, 60, 0.16),
-    0 18px 36px rgba(15, 61, 34, 0.18);
+    0 14px 28px rgba(15, 61, 34, 0.14);
 }
 .folder-visual {
   position: relative;
   display: block;
   width: 100%;
-  padding-top: 10px;
+  height: 148px;
+  padding-top: 16px;
+  box-sizing: border-box;
 }
 .folder-tab {
   position: absolute;
   top: 0;
-  left: 10px;
+  left: 14px;
   z-index: 1;
-  width: 42%;
-  max-width: 128px;
-  height: 22px;
-  border-radius: 10px 14px 0 0;
-  background:
-    linear-gradient(180deg, #c8e0b0 0%, #9fc86a 55%, #7fb44a 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  width: 88px;
+  height: 20px;
+  border-radius: 8px 10px 0 0;
+  background: #8fbf55;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .folder-tab::after {
   content: "";
   position: absolute;
-  right: -14px;
+  right: -12px;
   bottom: 0;
-  width: 18px;
-  height: 14px;
-  background: inherit;
+  width: 14px;
+  height: 12px;
+  background: #8fbf55;
   clip-path: polygon(0 100%, 0 0, 100% 100%);
-  opacity: 0.95;
 }
 .folder-body {
   position: relative;
   z-index: 2;
-  display: grid;
-  place-items: stretch;
-  min-height: 126px;
+  width: 100%;
+  height: 132px;
   overflow: hidden;
-  border: 1px solid rgba(70, 110, 55, 0.22);
-  border-radius: 6px 16px 16px 16px;
-  background:
-    linear-gradient(165deg, #d7ebae 0%, #b6d978 38%, #8cbc4f 100%);
+  border: 1px solid rgba(70, 110, 55, 0.18);
+  border-radius: 4px 14px 14px 14px;
+  background: linear-gradient(180deg, #b7d978 0%, #8fbf55 100%);
   box-shadow:
-    0 14px 28px rgba(25, 55, 20, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -10px 18px rgba(40, 80, 20, 0.12);
-  transition: box-shadow 0.22s ease, transform 0.22s ease;
+    0 10px 22px rgba(25, 55, 20, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: box-shadow 0.2s ease;
 }
 .folder-card:hover .folder-body {
   box-shadow:
-    0 20px 40px rgba(25, 55, 20, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -10px 18px rgba(40, 80, 20, 0.12);
+    0 16px 30px rgba(25, 55, 20, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .folder-body::before {
   content: "";
@@ -255,53 +253,60 @@ body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 34%),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 18%, transparent 82%, rgba(20, 50, 10, 0.08));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 40%);
 }
 .folder-body > img,
 .folder-placeholder {
-  position: relative;
+  position: absolute;
   z-index: 0;
-  width: calc(100% - 22px);
-  height: calc(100% - 28px);
-  min-height: 98px;
-  margin: 18px 11px 10px;
+  top: 16px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: auto;
+  height: auto;
+  margin: 0;
   border-radius: 8px;
 }
 .folder-body > img {
   object-fit: cover;
   background: #edf4e8;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.65),
-    0 8px 16px rgba(20, 45, 15, 0.16);
+  box-shadow: 0 4px 12px rgba(20, 45, 15, 0.12);
 }
 .folder-placeholder {
   display: grid;
   place-items: center;
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(236, 246, 220, 0.9));
+  background: rgba(255, 255, 255, 0.42);
   color: #3f6d28;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.65),
-    0 8px 16px rgba(20, 45, 15, 0.1);
 }
 .folder-copy {
   display: grid;
-  gap: 6px;
-  padding: 0 4px 2px;
+  align-content: start;
+  gap: 4px;
+  height: 64px;
+  padding: 0 2px;
+  overflow: hidden;
 }
 .folder-copy b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--apple-label);
   font-family: Outfit, sans-serif;
-  font-size: 17px;
-  line-height: 1.2;
+  font-size: 15px;
+  line-height: 1.25;
+  max-height: 2.5em;
 }
 .folder-copy small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
   color: var(--apple-secondary-label);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.35;
 }
 .folder-back {
   margin-top: 7px;
@@ -405,10 +410,15 @@ body {
   border-radius: 12px;
 }
 .skeleton-folder-preview {
-  width: calc(100% - 22px);
-  height: calc(100% - 28px);
-  min-height: 98px;
-  margin: 18px 11px 10px;
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
   border-radius: 8px;
   background: linear-gradient(
     90deg,
@@ -420,17 +430,20 @@ body {
   animation: skeleton-shimmer 1.25s ease-in-out infinite;
 }
 .folder-tab-skeleton {
-  background: linear-gradient(180deg, #d5e4c8 0%, #b7cfa0 100%);
+  background: #b7cfa0;
   box-shadow: none;
 }
+.folder-tab-skeleton::after {
+  background: #b7cfa0;
+}
 .folder-body-skeleton {
-  background: linear-gradient(165deg, #e2edd4 0%, #c5d9ae 42%, #a8c688 100%);
+  background: linear-gradient(180deg, #d5e4c8 0%, #b7cfa0 100%);
   box-shadow:
-    0 10px 22px rgba(25, 55, 20, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    0 8px 18px rgba(25, 55, 20, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 .folder-body-skeleton::before {
-  opacity: 0.45;
+  opacity: 0.4;
 }
 .folder-card-skeleton {
   pointer-events: none;
@@ -1364,34 +1377,47 @@ body {
     grid-template-columns: 1fr;
   }
   .folder-card {
-    grid-template-columns: 118px minmax(0, 1fr);
-    grid-template-rows: auto;
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: 96px;
     align-items: center;
     gap: 14px;
+    height: 96px;
   }
   .folder-card:hover {
     transform: none;
   }
   .folder-visual {
-    padding-top: 8px;
+    width: 112px;
+    height: 96px;
+    padding-top: 12px;
   }
   .folder-tab {
-    height: 16px;
+    width: 54px;
+    height: 14px;
     left: 8px;
   }
+  .folder-tab::after {
+    right: -9px;
+    width: 10px;
+    height: 9px;
+  }
   .folder-body {
-    min-height: 88px;
+    height: 84px;
   }
   .folder-body > img,
   .folder-placeholder,
   .skeleton-folder-preview {
-    width: calc(100% - 16px);
-    height: calc(100% - 20px);
-    min-height: 68px;
-    margin: 14px 8px 6px;
+    top: 12px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
   }
   .folder-copy {
+    height: auto;
     padding: 0;
+  }
+  .folder-copy b {
+    font-size: 15px;
   }
   .detail-skeleton-photos {
     grid-template-columns: 1fr 1fr;
