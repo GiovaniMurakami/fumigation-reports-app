@@ -12,7 +12,9 @@ export function FolderSkeletonGrid({ count = 6 }) {
           <span className="folder-visual">
             <span className="folder-tab folder-tab-skeleton" />
             <span className="folder-body folder-body-skeleton">
-              <Skeleton className="skeleton-folder-preview" />
+              <span className="folder-preview">
+                <Skeleton className="skeleton-folder-preview" />
+              </span>
             </span>
           </span>
           <span className="folder-copy">

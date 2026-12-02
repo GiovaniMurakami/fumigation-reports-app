@@ -468,13 +468,15 @@ export function Dashboard() {
                   <span className="folder-visual" aria-hidden="true">
                     <span className="folder-tab" />
                     <span className="folder-body">
-                      {folder.cover ? (
-                        <img src={folder.cover} alt="" />
-                      ) : (
-                        <span className="folder-placeholder">
-                          <AppleIcon name="folder" size={30} />
-                        </span>
-                      )}
+                      <span className="folder-preview">
+                        {folder.cover ? (
+                          <img src={folder.cover} alt="" />
+                        ) : (
+                          <span className="folder-placeholder">
+                            <AppleIcon name="folder" size={28} />
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </span>
                   <span className="folder-copy">
