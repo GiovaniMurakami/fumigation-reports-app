@@ -95,6 +95,7 @@ export function UsersAdmin() {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [refusing, setRefusing] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -223,6 +224,29 @@ export function UsersAdmin() {
       setError(e.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function recusar() {
+    if (!selectedUser || selectedUser.status === "ativo") return;
+    const confirmar = window.confirm(
+      `Recusar o cadastro de ${selectedUser.nome}? O usuário será excluído e precisará se cadastrar de novo.`,
+    );
+    if (!confirmar) return;
+
+    setRefusing(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api.excluirUsuario(selectedUser.id);
+      setSelectedId("");
+      setDraft(null);
+      await load();
+      setSuccess("Cadastro recusado e usuário excluído.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setRefusing(false);
     }
   }
 
@@ -454,10 +478,20 @@ export function UsersAdmin() {
 
                 <div className="users-editor-actions">
                   {dirty && <span className="users-dirty">Alterações não salvas</span>}
+                  {selectedUser.status !== "ativo" && (
+                    <button
+                      className="danger"
+                      type="button"
+                      disabled={saving || refusing}
+                      onClick={recusar}
+                    >
+                      {refusing ? "Recusando…" : "Recusar e excluir"}
+                    </button>
+                  )}
                   <button
                     className="primary"
                     type="button"
-                    disabled={saving || (!dirty && selectedUser.status === "ativo")}
+                    disabled={saving || refusing || (!dirty && selectedUser.status === "ativo")}
                     onClick={salvar}
                   >
                     {saving

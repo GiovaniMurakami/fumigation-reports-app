@@ -1685,10 +1685,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--apple-separator);
+}
+
+.users-editor-actions .danger {
+  margin-right: auto;
 }
 
 .users-dirty {

@@ -90,6 +90,7 @@ export const api = {
   cadastro: (body) => request("/auth/cadastro", { method: "POST", body: JSON.stringify(body) }, false),
   listarUsuarios: () => request("/usuarios"),
   validarUsuario: (id, body) => request(`/usuarios/${encodeURIComponent(id)}/validar`, { method: "PATCH", body: JSON.stringify(body) }),
+  excluirUsuario: (id) => request(`/usuarios/${encodeURIComponent(id)}`, { method: "DELETE" }),
   listarEmpresas: () => request("/empresas"),
   criarEmpresa: (body) => request("/empresas", { method: "POST", body: JSON.stringify(body) }),
   atualizarEmpresa: (id, body) => request(`/empresas/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
