@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { AppleIcon } from "../components/AppleIcon";
 import { Layout } from "../components/Layout";
+import { UsersAdminSkeleton } from "../components/Skeleton";
 import { formCatalog } from "../formTemplates";
 
 const rolesSemEmpresaObrigatoria = new Set(["admin", "funcionario"]);
@@ -306,7 +307,7 @@ export function UsersAdmin() {
       {error && <div className="error">{error}</div>}
       {success && <div className="success">{success}</div>}
       {loading ? (
-        <div className="empty">Carregando usuários…</div>
+        <UsersAdminSkeleton />
       ) : (
         <div className="users-admin-layout">
           <section className="users-admin-list-panel">

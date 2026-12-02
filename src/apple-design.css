@@ -315,6 +315,191 @@ body {
   margin-bottom: 8px;
 }
 
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(210, 224, 214, 0.55) 0%,
+    rgba(236, 244, 238, 0.95) 42%,
+    rgba(210, 224, 214, 0.55) 84%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+.skeleton-line {
+  width: 100%;
+  height: 12px;
+}
+.skeleton-line-xs {
+  width: 34%;
+  height: 10px;
+  margin-bottom: 8px;
+}
+.skeleton-line-sm {
+  width: 62%;
+  height: 11px;
+}
+.skeleton-line-md {
+  width: 48%;
+  height: 14px;
+}
+.skeleton-line-lg {
+  width: 78%;
+  height: 16px;
+}
+.skeleton-heading {
+  width: min(420px, 88%);
+  height: 34px;
+  border-radius: 10px;
+  margin: 10px 0 12px;
+}
+.skeleton-pill {
+  width: 88px;
+  height: 24px;
+  border-radius: 7px;
+}
+.skeleton-pill-sm {
+  width: 36px;
+  height: 22px;
+  border-radius: 999px;
+}
+.skeleton-button {
+  width: 132px;
+  height: 44px;
+  border-radius: 12px;
+}
+.skeleton-input {
+  width: 100%;
+  height: 46px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+.skeleton-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex: 0 0 auto;
+}
+.skeleton-block {
+  width: 100%;
+  height: 72px;
+  border-radius: 12px;
+}
+.skeleton-tag {
+  width: min(220px, 100%);
+  height: 58px;
+  border-radius: 12px;
+}
+.skeleton-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.skeleton-folder-preview {
+  width: calc(100% - 22px);
+  height: calc(100% - 28px);
+  min-height: 98px;
+  margin: 18px 11px 10px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.55) 45%,
+    rgba(255, 255, 255, 0.28) 90%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+.folder-tab-skeleton {
+  background: linear-gradient(180deg, #d5e4c8 0%, #b7cfa0 100%);
+  box-shadow: none;
+}
+.folder-body-skeleton {
+  background: linear-gradient(165deg, #e2edd4 0%, #c5d9ae 42%, #a8c688 100%);
+  box-shadow:
+    0 10px 22px rgba(25, 55, 20, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.folder-body-skeleton::before {
+  opacity: 0.45;
+}
+.folder-card-skeleton {
+  pointer-events: none;
+}
+.report-card-skeleton {
+  pointer-events: none;
+  overflow: hidden;
+}
+.skeleton-report-media {
+  width: 100%;
+  height: 170px;
+  border-radius: 0;
+}
+.report-card-skeleton-copy {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+.daily-report-row-skeleton {
+  pointer-events: none;
+}
+.detail-skeleton-head-copy {
+  min-width: 0;
+  flex: 1;
+}
+.detail-skeleton-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.detail-card-skeleton {
+  display: grid;
+  gap: 18px;
+}
+.detail-skeleton-fields {
+  display: grid;
+  gap: 16px;
+}
+.detail-skeleton-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.users-list-item-skeleton {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.users-list-item-skeleton > div {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.users-admin-editor-skeleton {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.users-editor-skeleton-fields {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
 .dashboard-filters {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) minmax(190px, 230px) auto;
@@ -1198,7 +1383,8 @@ body {
     min-height: 88px;
   }
   .folder-body > img,
-  .folder-placeholder {
+  .folder-placeholder,
+  .skeleton-folder-preview {
     width: calc(100% - 16px);
     height: calc(100% - 20px);
     min-height: 68px;
@@ -1206,6 +1392,12 @@ body {
   }
   .folder-copy {
     padding: 0;
+  }
+  .detail-skeleton-photos {
+    grid-template-columns: 1fr 1fr;
+  }
+  .report-card-skeleton-copy {
+    padding: 14px;
   }
   .dashboard-view-tabs {
     display: grid;

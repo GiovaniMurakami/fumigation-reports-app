@@ -6,6 +6,7 @@ import { AppleIcon } from "../components/AppleIcon";
 import { DateInput } from "../components/DateInput";
 import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
+import { DetailSkeleton } from "../components/Skeleton";
 import { formCatalog } from "../formTemplates";
 import { dateToIso, nowDateTimeInputValue, toDateTimeInputValue } from "../utils/dateTime";
 import { formatDate, formatValue } from "../utils/formatters";
@@ -706,7 +707,12 @@ export function Detail({ shared = false }) {
   if (!item)
     return (
       <Layout>
-        <div className="empty">Carregando relatório…</div>
+        {!shared && (
+          <button className="back" onClick={() => navigate("/")}>
+            ← Voltar aos relatórios
+          </button>
+        )}
+        <DetailSkeleton />
       </Layout>
     );
 

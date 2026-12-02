@@ -5,6 +5,11 @@ import { useAuth } from "../auth/AuthContext";
 import { AppleIcon } from "../components/AppleIcon";
 import { DateInput } from "../components/DateInput";
 import { Layout } from "../components/Layout";
+import {
+  DailySkeletonList,
+  FolderSkeletonGrid,
+  ReportSkeletonGrid,
+} from "../components/Skeleton";
 import { formatDate, formatDateOnly } from "../utils/formatters";
 import { filtrarPastasPorTipos } from "../utils/reportAccess";
 
@@ -30,6 +35,24 @@ const coversFromReports = (reports) =>
     const url = report.fotos?.[0]?.url || "";
     if (url && !covers.has(tipoControle)) covers.set(tipoControle, url);
     return covers;
+  }, new Map());
+
+const buildControlFolders = (reports) =>
+  sortRecent(reports).reduce((folders, report) => {
+    const tipoControle = normalizeControlName(report.tipoControle || "Relatório de controle");
+    const current = folders.get(tipoControle) || {
+      tipoControle,
+      total: 0,
+      latestDate: report.dataTratamento,
+      cover: report.fotos?.[0]?.url || "",
+    };
+    current.total += 1;
+    if (!current.cover && report.fotos?.[0]?.url) current.cover = report.fotos[0].url;
+    if (dateTime(report.dataTratamento) > dateTime(current.latestDate)) {
+      current.latestDate = report.dataTratamento;
+    }
+    folders.set(tipoControle, current);
+    return folders;
   }, new Map());
 
 const dayLabel = (value) => {
@@ -140,6 +163,39 @@ export function Dashboard() {
   });
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const applyListResponse = (response, pagina, limite) => {
+    const itens = response.itens || [];
+    setItems(itens);
+    setPagination(response.paginacao || {
+      pagina,
+      limite,
+      total: itens.length,
+      totalPaginas: 1,
+      temProximaPagina: false,
+      temPaginaAnterior: pagina > 1,
+    });
+    return itens;
+  };
+  const fetchPastas = async (lote, dataOsFiltro) => {
+    try {
+      const response = await api.listarPastas({ lote, dataOs: dataOsFiltro });
+      return Array.isArray(response.pastas) ? response.pastas : null;
+    } catch {
+      return null;
+    }
+  };
+  const applyPastas = (pastas, reports = []) => {
+    if (Array.isArray(pastas) && pastas.length) {
+      setFolders(pastas);
+      return;
+    }
+    if (Array.isArray(pastas) && pastas.length === 0 && !reports.length) {
+      setFolders([]);
+      return;
+    }
+    // Fallback: monta pastas a partir da lista se a API falhar ou vier vazia indevidamente.
+    setFolders([...buildControlFolders(reports).values()]);
+  };
   const load = async (
     lote = appliedQuery,
     pagina = 1,
@@ -156,41 +212,39 @@ export function Dashboard() {
         pagina,
         limite,
       });
-      setItems(response.itens || []);
-      setPagination(response.paginacao || {
-        pagina,
-        limite,
-        total: response.itens?.length || 0,
-        totalPaginas: 1,
-        temProximaPagina: false,
-        temPaginaAnterior: pagina > 1,
-      });
+      applyListResponse(response, pagina, limite);
     } finally {
       setLoading(false);
     }
   };
-  const loadPastas = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
+  const loadOverview = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
+    setLoading(true);
     try {
-      const response = await api.listarPastas({ lote, dataOs: dataOsFiltro });
-      setFolders(Array.isArray(response.pastas) ? response.pastas : []);
-    } catch {
-      setFolders([]);
+      const [listResponse, pastas, latestResponse] = await Promise.all([
+        api.listar({
+          lote,
+          dataOs: dataOsFiltro,
+          pagina: 1,
+          limite: OVERVIEW_LIMIT,
+        }),
+        fetchPastas(lote, dataOsFiltro),
+        api.listar({
+          lote,
+          dataOs: dataOsFiltro,
+          ordenar: "criados",
+          pagina: 1,
+          limite: 9,
+        }),
+      ]);
+      const itens = applyListResponse(listResponse, 1, OVERVIEW_LIMIT);
+      applyPastas(pastas, itens);
+      setLatestItems(latestResponse.itens || []);
+    } finally {
+      setLoading(false);
     }
   };
-  const loadLatest = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
-    const response = await api.listar({
-      lote,
-      dataOs: dataOsFiltro,
-      ordenar: "criados",
-      pagina: 1,
-      limite: 9,
-    });
-    setLatestItems(response.itens || []);
-  };
   useEffect(() => {
-    load("", 1, "");
-    loadPastas("", "");
-    loadLatest("", "");
+    loadOverview("", "");
   }, []);
   const hasActiveFilters = Boolean(appliedQuery || appliedDataOs || selectedControl);
   const clearFilters = () => {
@@ -200,9 +254,7 @@ export function Dashboard() {
     setAppliedDataOs("");
     setSelectedControl("");
     setViewMode("folders");
-    load("", 1, "", "");
-    loadPastas("", "");
-    loadLatest("", "");
+    loadOverview("", "");
   };
   const openControlFolder = (tipoControle) => {
     setViewMode("folders");
@@ -211,20 +263,20 @@ export function Dashboard() {
   };
   const closeControlFolder = () => {
     setSelectedControl("");
-    load(appliedQuery, 1, appliedDataOs, "");
-    loadPastas(appliedQuery, appliedDataOs);
-    loadLatest(appliedQuery, appliedDataOs);
+    loadOverview(appliedQuery, appliedDataOs);
   };
   const switchViewMode = (mode) => {
     setViewMode(mode);
     setSelectedControl("");
+    if (mode === "folders") {
+      loadOverview(appliedQuery, appliedDataOs);
+      return;
+    }
     load(appliedQuery, 1, appliedDataOs, "", OVERVIEW_LIMIT);
-    if (mode === "folders") loadPastas(appliedQuery, appliedDataOs);
-    loadLatest(appliedQuery, appliedDataOs);
   };
   const coverByTipo = coversFromReports(items);
   const controlFolders = filtrarPastasPorTipos(
-    folders.map((folder) => ({
+    (folders.length ? folders : [...buildControlFolders(items).values()]).map((folder) => ({
       ...folder,
       cover: folder.cover || coverByTipo.get(folder.tipoControle) || "",
     })),
@@ -275,17 +327,15 @@ export function Dashboard() {
           const nextDataOs = dataOs;
           setAppliedQuery(nextQuery);
           setAppliedDataOs(nextDataOs);
-          load(
-            nextQuery,
-            1,
-            nextDataOs,
-            selectedControl,
-            selectedControl ? PAGE_SIZE : OVERVIEW_LIMIT,
-          );
-          if (!selectedControl) {
-            loadPastas(nextQuery, nextDataOs);
-            loadLatest(nextQuery, nextDataOs);
+          if (selectedControl) {
+            load(nextQuery, 1, nextDataOs, selectedControl, PAGE_SIZE);
+            return;
           }
+          if (viewMode === "folders") {
+            loadOverview(nextQuery, nextDataOs);
+            return;
+          }
+          load(nextQuery, 1, nextDataOs, "", OVERVIEW_LIMIT);
         }}
       >
         <label className="filter-field filter-field-search">
@@ -359,9 +409,22 @@ export function Dashboard() {
         </span>
       </div>
       {loading ? (
-        <div className="empty">Carregando relatórios…</div>
+        selectedControl ? (
+          <ReportSkeletonGrid count={6} />
+        ) : isDailyView ? (
+          <DailySkeletonList count={4} />
+        ) : (
+          <>
+            <FolderSkeletonGrid count={6} />
+            <div className="section-title latest-title">
+              <h2>Últimos relatórios criados</h2>
+              <span>carregando…</span>
+            </div>
+            <ReportSkeletonGrid count={3} />
+          </>
+        )
       ) : (!selectedControl && !isDailyView
-        ? controlFolders.length === 0
+        ? controlFolders.length === 0 && !pagination.total && !latestItems.length
         : items.length === 0) ? (
         <div className="empty">
           <b>Nenhum relatório encontrado</b>
