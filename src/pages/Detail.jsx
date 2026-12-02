@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { AppleIcon } from "../components/AppleIcon";
 import { DateInput } from "../components/DateInput";
+import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
 import { formCatalog } from "../formTemplates";
 import { dateToIso, nowDateTimeInputValue, toDateTimeInputValue } from "../utils/dateTime";
@@ -1226,21 +1227,16 @@ export function Detail({ shared = false }) {
               ) : (
                 <p className="muted edit-empty">Nenhuma foto mantida no relatório.</p>
               )}
-              <label className="dropzone edit-photo-dropzone">
-                <b>Adicionar novas fotos</b>
-                <span>JPG, PNG ou WebP · otimizado automaticamente · máx. 10 MB</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  onChange={(event) =>
-                    updateEditField("novosArquivos", [
-                      ...editForm.novosArquivos,
-                      ...Array.from(event.target.files || []),
-                    ])
-                  }
-                />
-              </label>
+              <ImageDropzone
+                className="edit-photo-dropzone"
+                title="Adicionar novas fotos"
+                onFiles={(arquivos) =>
+                  updateEditField("novosArquivos", [
+                    ...editForm.novosArquivos,
+                    ...arquivos,
+                  ])
+                }
+              />
               {editForm.novosArquivos.length > 0 && (
                 <div className="edit-new-file-list">
                   {editForm.novosArquivos.map((file, index) => (
@@ -1377,24 +1373,16 @@ export function Detail({ shared = false }) {
                   {aeracaoForm.fotos.length !== 1 && "s"}
                 </span>
               </div>
-              <label className="dropzone edit-photo-dropzone">
-                <b>Adicionar fotos</b>
-                <span>JPG, PNG ou WebP · otimizado automaticamente · máx. 10 MB</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  onChange={(event) =>
-                    setAeracaoForm((current) => ({
-                      ...current,
-                      fotos: [
-                        ...current.fotos,
-                        ...Array.from(event.target.files || []),
-                      ],
-                    }))
-                  }
-                />
-              </label>
+              <ImageDropzone
+                className="edit-photo-dropzone"
+                title="Adicionar fotos"
+                onFiles={(arquivos) =>
+                  setAeracaoForm((current) => ({
+                    ...current,
+                    fotos: [...current.fotos, ...arquivos],
+                  }))
+                }
+              />
               {aeracaoForm.fotos.length > 0 && (
                 <div className="edit-new-file-list">
                   {aeracaoForm.fotos.map((file, index) => (

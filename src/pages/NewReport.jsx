@@ -4,6 +4,7 @@ import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { Field } from "../components/Field";
 import { FormSection } from "../components/FormSection";
+import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
 import { DynamicField } from "../components/reports/DynamicField";
 import { RepeatableNestFields } from "../components/reports/RepeatableNestFields";
@@ -813,21 +814,12 @@ export function NewReport() {
         )}
         {controle && (
           <FormSection number="04" title="Evidências fotográficas">
-            <label className="dropzone">
-              <b>Evidências fotográficas</b>
-              <span>JPG, PNG ou WebP • otimizado automaticamente • máx. 10 MB</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                onChange={(e) =>
-                  setFiles((current) => [
-                    ...current,
-                    ...Array.from(e.target.files || []),
-                  ])
-                }
-              />
-            </label>
+            <ImageDropzone
+              title="Evidências fotográficas"
+              onFiles={(arquivos) =>
+                setFiles((current) => [...current, ...arquivos])
+              }
+            />
             {files.length > 0 && (
               <>
                 <p className="muted file-count">
