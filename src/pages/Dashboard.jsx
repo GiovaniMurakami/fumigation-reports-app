@@ -24,22 +24,12 @@ const dateTime = (value) => {
 const sortRecent = (reports) =>
   [...reports].sort((a, b) => dateTime(b.dataTratamento) - dateTime(a.dataTratamento));
 
-const buildControlFolders = (reports) =>
-  sortRecent(reports).reduce((folders, report) => {
+const coversFromReports = (reports) =>
+  sortRecent(reports).reduce((covers, report) => {
     const tipoControle = normalizeControlName(report.tipoControle || "Relatório de controle");
-    const current = folders.get(tipoControle) || {
-      tipoControle,
-      total: 0,
-      latestDate: report.dataTratamento,
-      cover: report.fotos?.[0]?.url || "",
-    };
-    current.total += 1;
-    if (!current.cover && report.fotos?.[0]?.url) current.cover = report.fotos[0].url;
-    if (dateTime(report.dataTratamento) > dateTime(current.latestDate)) {
-      current.latestDate = report.dataTratamento;
-    }
-    folders.set(tipoControle, current);
-    return folders;
+    const url = report.fotos?.[0]?.url || "";
+    if (url && !covers.has(tipoControle)) covers.set(tipoControle, url);
+    return covers;
   }, new Map());
 
 const dayLabel = (value) => {
@@ -132,6 +122,7 @@ function ReportCard({ item, onOpen }) {
 export function Dashboard() {
   const { auth } = useAuth();
   const [items, setItems] = useState([]);
+  const [folders, setFolders] = useState([]);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [dataOs, setDataOs] = useState("");
@@ -178,6 +169,14 @@ export function Dashboard() {
       setLoading(false);
     }
   };
+  const loadPastas = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
+    try {
+      const response = await api.listarPastas({ lote, dataOs: dataOsFiltro });
+      setFolders(Array.isArray(response.pastas) ? response.pastas : []);
+    } catch {
+      setFolders([]);
+    }
+  };
   const loadLatest = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
     const response = await api.listar({
       lote,
@@ -190,6 +189,7 @@ export function Dashboard() {
   };
   useEffect(() => {
     load("", 1, "");
+    loadPastas("", "");
     loadLatest("", "");
   }, []);
   const hasActiveFilters = Boolean(appliedQuery || appliedDataOs || selectedControl);
@@ -201,6 +201,7 @@ export function Dashboard() {
     setSelectedControl("");
     setViewMode("folders");
     load("", 1, "", "");
+    loadPastas("", "");
     loadLatest("", "");
   };
   const openControlFolder = (tipoControle) => {
@@ -211,16 +212,22 @@ export function Dashboard() {
   const closeControlFolder = () => {
     setSelectedControl("");
     load(appliedQuery, 1, appliedDataOs, "");
+    loadPastas(appliedQuery, appliedDataOs);
     loadLatest(appliedQuery, appliedDataOs);
   };
   const switchViewMode = (mode) => {
     setViewMode(mode);
     setSelectedControl("");
     load(appliedQuery, 1, appliedDataOs, "", OVERVIEW_LIMIT);
+    if (mode === "folders") loadPastas(appliedQuery, appliedDataOs);
     loadLatest(appliedQuery, appliedDataOs);
   };
+  const coverByTipo = coversFromReports(items);
   const controlFolders = filtrarPastasPorTipos(
-    [...buildControlFolders(items).values()],
+    folders.map((folder) => ({
+      ...folder,
+      cover: folder.cover || coverByTipo.get(folder.tipoControle) || "",
+    })),
     auth?.usuario?.tiposControle,
   );
   const sortedItems = sortRecent(items);
@@ -275,7 +282,10 @@ export function Dashboard() {
             selectedControl,
             selectedControl ? PAGE_SIZE : OVERVIEW_LIMIT,
           );
-          if (!selectedControl) loadLatest(nextQuery, nextDataOs);
+          if (!selectedControl) {
+            loadPastas(nextQuery, nextDataOs);
+            loadLatest(nextQuery, nextDataOs);
+          }
         }}
       >
         <label className="filter-field filter-field-search">
@@ -350,7 +360,9 @@ export function Dashboard() {
       </div>
       {loading ? (
         <div className="empty">Carregando relatórios…</div>
-      ) : items.length === 0 ? (
+      ) : (!selectedControl && !isDailyView
+        ? controlFolders.length === 0
+        : items.length === 0) ? (
         <div className="empty">
           <b>Nenhum relatório encontrado</b>
           <span>Cadastre seu primeiro serviço ou altere a busca.</span>

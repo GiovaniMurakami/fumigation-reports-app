@@ -113,6 +113,13 @@ export const api = {
     if (ordenar) params.set("ordenar", ordenar);
     return request(`/relatorios?${params.toString()}`);
   },
+  listarPastas: ({ lote = "", dataOs = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (lote) params.set("lote", lote);
+    if (dataOs) params.set("dataOs", dataOs);
+    const query = params.toString();
+    return request(`/relatorios/pastas${query ? `?${query}` : ""}`);
+  },
   buscar: (id) => request(`/relatorios/${id}`),
   criar: (body) => request("/relatorios", { method: "POST", body: JSON.stringify(body) }),
   atualizar: (id, body) => request(`/relatorios/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
