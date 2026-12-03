@@ -9,6 +9,7 @@ import {
   DailySkeletonList,
   FolderSkeletonGrid,
   ReportSkeletonGrid,
+  WeeklySkeletonList,
 } from "../components/Skeleton";
 import { formatDate, formatDateOnly } from "../utils/formatters";
 import { filtrarPastasPorTipos } from "../utils/reportAccess";
@@ -73,6 +74,27 @@ const buildDailyGroups = (reports) =>
     groups.set(label, current);
     return groups;
   }, new Map());
+
+const calendarDateLabel = (value) => {
+  const raw = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return formatDateOnly(`${raw}T12:00:00`);
+  }
+  return formatDateOnly(value);
+};
+
+const weekRangeLabel = (inicio, fim) => {
+  const start = calendarDateLabel(inicio);
+  const end = calendarDateLabel(fim);
+  if (!start && !end) return "Sem data";
+  if (start === end) return start;
+  return `${start} – ${end}`;
+};
+
+const joinSummary = (values, empty = "—") => {
+  const list = Array.isArray(values) ? values.filter(Boolean) : [];
+  return list.length ? list.join(" · ") : empty;
+};
 
 const resumoRelatorio = (item) => {
   const lotesQuantidades = Array.isArray(item.lotesQuantidades)
@@ -153,6 +175,8 @@ export function Dashboard() {
   const [selectedControl, setSelectedControl] = useState("");
   const [viewMode, setViewMode] = useState("folders");
   const [latestItems, setLatestItems] = useState([]);
+  const [semanas, setSemanas] = useState([]);
+  const [expandedWeeks, setExpandedWeeks] = useState(() => new Set());
   const [pagination, setPagination] = useState({
     pagina: 1,
     limite: OVERVIEW_LIMIT,
@@ -267,6 +291,26 @@ export function Dashboard() {
       setLoading(false);
     }
   };
+  const loadWeeks = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
+    setLoading(true);
+    try {
+      const response = await api.listarSemanais({ lote, dataOs: dataOsFiltro });
+      const nextSemanas = Array.isArray(response.semanas) ? response.semanas : [];
+      setSemanas(nextSemanas);
+      setExpandedWeeks(new Set(nextSemanas.slice(0, 1).map((semana) => semana.weekKey)));
+      const total = nextSemanas.reduce((sum, semana) => sum + (Number(semana.total) || 0), 0);
+      setPagination({
+        pagina: 1,
+        limite: OVERVIEW_LIMIT,
+        total,
+        totalPaginas: 1,
+        temProximaPagina: false,
+        temPaginaAnterior: false,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
   useEffect(() => {
     loadOverview("", "");
   }, []);
@@ -289,11 +333,23 @@ export function Dashboard() {
     setSelectedControl("");
     loadOverview(appliedQuery, appliedDataOs);
   };
+  const toggleWeek = (weekKey) => {
+    setExpandedWeeks((current) => {
+      const next = new Set(current);
+      if (next.has(weekKey)) next.delete(weekKey);
+      else next.add(weekKey);
+      return next;
+    });
+  };
   const switchViewMode = (mode) => {
     setViewMode(mode);
     setSelectedControl("");
     if (mode === "folders") {
       loadOverview(appliedQuery, appliedDataOs);
+      return;
+    }
+    if (mode === "weeks") {
+      loadWeeks(appliedQuery, appliedDataOs);
       return;
     }
     load(appliedQuery, 1, appliedDataOs, "", OVERVIEW_LIMIT);
@@ -309,6 +365,7 @@ export function Dashboard() {
   const sortedItems = sortRecent(items);
   const dailyGroups = [...buildDailyGroups(items).values()];
   const isDailyView = viewMode === "days" && !selectedControl;
+  const isWeeklyView = viewMode === "weeks" && !selectedControl;
   const userEmpresas = [
     ...new Set([
       ...(Array.isArray(auth?.usuario?.empresas) ? auth.usuario.empresas : []),
@@ -357,6 +414,10 @@ export function Dashboard() {
           }
           if (viewMode === "folders") {
             loadOverview(nextQuery, nextDataOs);
+            return;
+          }
+          if (viewMode === "weeks") {
+            loadWeeks(nextQuery, nextDataOs);
             return;
           }
           load(nextQuery, 1, nextDataOs, "", OVERVIEW_LIMIT);
@@ -413,11 +474,23 @@ export function Dashboard() {
           >
             Por dia
           </button>
+          <button
+            className={viewMode === "weeks" ? "active" : ""}
+            type="button"
+            onClick={() => switchViewMode("weeks")}
+          >
+            Por semana
+          </button>
         </div>
       )}
       <div className="section-title">
         <div>
-          <h2>{selectedControl || (isDailyView ? "Relatórios por dia" : "Pastas de relatórios")}</h2>
+          <h2>
+            {selectedControl
+              || (isDailyView && "Relatórios por dia")
+              || (isWeeklyView && "Relatórios semanais")
+              || "Pastas de relatórios"}
+          </h2>
           {selectedControl && (
             <button
               className="link folder-back"
@@ -437,6 +510,8 @@ export function Dashboard() {
           <ReportSkeletonGrid count={6} />
         ) : isDailyView ? (
           <DailySkeletonList count={4} />
+        ) : isWeeklyView ? (
+          <WeeklySkeletonList count={3} />
         ) : (
           <>
             <FolderSkeletonGrid count={6} />
@@ -447,16 +522,18 @@ export function Dashboard() {
             <ReportSkeletonGrid count={3} />
           </>
         )
-      ) : (!selectedControl && !isDailyView
-        ? controlFolders.length === 0 && !pagination.total && !latestItems.length
-        : items.length === 0) ? (
+      ) : (isWeeklyView
+        ? semanas.length === 0
+        : !selectedControl && !isDailyView
+          ? controlFolders.length === 0 && !pagination.total && !latestItems.length
+          : items.length === 0) ? (
         <div className="empty">
           <b>Nenhum relatório encontrado</b>
           <span>Cadastre seu primeiro serviço ou altere a busca.</span>
         </div>
       ) : (
         <>
-          {!selectedControl && !isDailyView && (
+          {!selectedControl && !isDailyView && !isWeeklyView && (
             <div className="folder-grid">
               {controlFolders.map((folder) => (
                 <button
@@ -517,6 +594,111 @@ export function Dashboard() {
               ))}
             </div>
           )}
+          {isWeeklyView && (
+            <div className="weekly-report-list">
+              {semanas.map((semana) => {
+                const expanded = expandedWeeks.has(semana.weekKey);
+                return (
+                  <section className={`weekly-report-card${expanded ? " open" : ""}`} key={semana.weekKey}>
+                    <button
+                      className="weekly-report-toggle"
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() => toggleWeek(semana.weekKey)}
+                    >
+                      <div className="weekly-report-heading">
+                        <b>{weekRangeLabel(semana.inicio, semana.fim)}</b>
+                        <span>{semana.weekKey}</span>
+                      </div>
+                      <div className="weekly-report-meta">
+                        <span>
+                          {semana.total} relatório{semana.total !== 1 && "s"}
+                        </span>
+                        <AppleIcon name={expanded ? "chevronUp" : "chevronDown"} size={18} />
+                      </div>
+                    </button>
+                    {expanded && (
+                      <div className="weekly-report-body">
+                        {semana.empresas.map((empresa) => (
+                          <div className="weekly-empresa" key={`${semana.weekKey}-${empresa.empresa}`}>
+                            <div className="weekly-empresa-head">
+                              <b>{empresa.empresa}</b>
+                              <span>
+                                {empresa.total} serviço{empresa.total !== 1 && "s"}
+                              </span>
+                            </div>
+                            {empresa.clientes.map((cliente) => (
+                              <div
+                                className="weekly-cliente"
+                                key={`${semana.weekKey}-${empresa.empresa}-${cliente.cliente}`}
+                              >
+                                <div className="weekly-cliente-head">
+                                  <b>{cliente.cliente}</b>
+                                  <span>
+                                    {cliente.total} relatório{cliente.total !== 1 && "s"}
+                                  </span>
+                                </div>
+                                <div className="weekly-tipo-list">
+                                  {cliente.tipos.map((tipo) => (
+                                    <article
+                                      className="weekly-tipo-card"
+                                      key={`${semana.weekKey}-${empresa.empresa}-${cliente.cliente}-${tipo.tipoControle}`}
+                                    >
+                                      <div className="weekly-tipo-head">
+                                        <b>{tipo.tipoControle}</b>
+                                        <span>
+                                          {tipo.total} relatório{tipo.total !== 1 && "s"}
+                                        </span>
+                                      </div>
+                                      <dl className="weekly-tipo-stats">
+                                        <div>
+                                          <dt>Período</dt>
+                                          <dd>
+                                            {tipo.primeiraData || tipo.ultimaData
+                                              ? weekRangeLabel(tipo.primeiraData, tipo.ultimaData)
+                                              : "—"}
+                                          </dd>
+                                        </div>
+                                        <div>
+                                          <dt>Lotes</dt>
+                                          <dd>{joinSummary(tipo.lotes)}</dd>
+                                        </div>
+                                        <div>
+                                          <dt>Produtos</dt>
+                                          <dd>{joinSummary(tipo.produtos)}</dd>
+                                        </div>
+                                        <div>
+                                          <dt>Quantidades</dt>
+                                          <dd>{joinSummary(tipo.quantidades)}</dd>
+                                        </div>
+                                      </dl>
+                                      <div className="weekly-tipo-tags">
+                                        {(tipo.itens || []).map((item) => (
+                                          <button
+                                            className="report-tag"
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => navigate(`/relatorios/${item.id}`)}
+                                          >
+                                            <span>{item.numeroOs || item.id}</span>
+                                            <small>Abrir relatório</small>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </article>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          )}
           {selectedControl && (
             <div className="report-grid">
               {sortedItems.map((item) => (
@@ -528,7 +710,7 @@ export function Dashboard() {
               ))}
             </div>
           )}
-          {!selectedControl && !isDailyView && latestItems.length > 0 && (
+          {!selectedControl && !isDailyView && !isWeeklyView && latestItems.length > 0 && (
             <>
               <div className="section-title latest-title">
                 <h2>Últimos relatórios criados</h2>

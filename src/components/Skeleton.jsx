@@ -65,6 +65,38 @@ export function DailySkeletonList({ count = 4 }) {
   );
 }
 
+export function WeeklySkeletonList({ count = 3 }) {
+  return (
+    <div className="weekly-report-list" aria-busy="true" aria-label="Carregando relatórios semanais">
+      {times(count).map((index) => (
+        <section className="weekly-report-card weekly-report-card-skeleton" key={index}>
+          <div className="weekly-report-toggle">
+            <div className="weekly-report-heading">
+              <Skeleton className="skeleton-line skeleton-line-lg" />
+              <Skeleton className="skeleton-line skeleton-line-sm" />
+            </div>
+            <Skeleton className="skeleton-pill skeleton-pill-sm" />
+          </div>
+          {index === 0 && (
+            <div className="weekly-report-body">
+              <div className="weekly-empresa">
+                <Skeleton className="skeleton-line skeleton-line-md" />
+                <div className="weekly-tipo-list">
+                  <div className="weekly-tipo-card">
+                    <Skeleton className="skeleton-line skeleton-line-md" />
+                    <Skeleton className="skeleton-line" />
+                    <Skeleton className="skeleton-line skeleton-line-sm" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function DetailSkeleton() {
   return (
     <div className="detail-skeleton" aria-busy="true" aria-label="Carregando relatório">
