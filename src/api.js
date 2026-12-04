@@ -1,3 +1,4 @@
+import { isAccessExpiringSoon, markSessionExpired } from "./auth/session";
 import { otimizarImagemParaWebp } from "./utils/optimizeImage";
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
@@ -50,6 +51,7 @@ async function refreshAuth() {
         return data;
       })
       .catch((error) => {
+        markSessionExpired();
         authStore.clear();
         throw error;
       })
@@ -60,11 +62,30 @@ async function refreshAuth() {
   return refreshPromise;
 }
 
+export async function ensureFreshAuth() {
+  const auth = authStore.get();
+  if (!auth?.token) return null;
+  if (!isAccessExpiringSoon(auth.token)) return auth;
+  return refreshAuth();
+}
+
 async function send(path, options = {}, authenticated = true) {
+  if (authenticated) {
+    try {
+      await ensureFreshAuth();
+    } catch {
+      /* 401 path below */
+    }
+  }
   const auth = authStore.get();
   const headers = { ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...options.headers };
   if (authenticated && auth?.token) headers.Authorization = `Bearer ${auth.token}`;
-  const response = await fetch(`${apiBaseUrl}${path}`, { ...options, headers });
+  let response;
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, { ...options, headers });
+  } catch {
+    throw new Error("Falha de rede. Verifique a conexão e tente de novo.");
+  }
   if (response.status === 204) return { response, data: null };
   const data = await response.json().catch(() => ({}));
   return { response, data };
@@ -78,10 +99,14 @@ async function request(path, options = {}, authenticated = true, retryRefresh = 
       await refreshAuth();
       return request(path, options, authenticated, false);
     } catch {
+      markSessionExpired();
       authStore.clear();
     }
   }
-  if (response.status === 401 && authenticated) authStore.clear();
+  if (response.status === 401 && authenticated) {
+    markSessionExpired();
+    authStore.clear();
+  }
   const errors = data.erros ? Object.values(data.erros).flat().join(" ") : "";
   throw new Error(errors || data.mensagem || "Não foi possível concluir a operação.");
 }

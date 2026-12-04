@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext";
-import { Guard } from "./components/Guard";
+import { AdminGuard, Guard, WriteGuard } from "./components/Guard";
+import { ToastProvider } from "./components/Toast";
 import { Dashboard } from "./pages/Dashboard";
 import { Detail } from "./pages/Detail";
 import { EmpresasAdmin } from "./pages/EmpresasAdmin";
@@ -11,53 +12,55 @@ import { UsersAdmin } from "./pages/UsersAdmin";
 export function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/compartilhado/:token" element={<Detail shared />} />
-          <Route
-            path="/"
-            element={
-              <Guard>
-                <Dashboard />
-              </Guard>
-            }
-          />
-          <Route
-            path="/novo"
-            element={
-              <Guard>
-                <NewReport />
-              </Guard>
-            }
-          />
-          <Route
-            path="/empresas"
-            element={
-              <Guard>
-                <EmpresasAdmin />
-              </Guard>
-            }
-          />
-          <Route
-            path="/usuarios"
-            element={
-              <Guard>
-                <UsersAdmin />
-              </Guard>
-            }
-          />
-          <Route
-            path="/relatorios/:id"
-            element={
-              <Guard>
-                <Detail />
-              </Guard>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/compartilhado/:token" element={<Detail shared />} />
+            <Route
+              path="/"
+              element={(
+                <Guard>
+                  <Dashboard />
+                </Guard>
+              )}
+            />
+            <Route
+              path="/novo"
+              element={(
+                <WriteGuard>
+                  <NewReport />
+                </WriteGuard>
+              )}
+            />
+            <Route
+              path="/empresas"
+              element={(
+                <AdminGuard>
+                  <EmpresasAdmin />
+                </AdminGuard>
+              )}
+            />
+            <Route
+              path="/usuarios"
+              element={(
+                <AdminGuard>
+                  <UsersAdmin />
+                </AdminGuard>
+              )}
+            />
+            <Route
+              path="/relatorios/:id"
+              element={(
+                <Guard>
+                  <Detail />
+                </Guard>
+              )}
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   );
 }

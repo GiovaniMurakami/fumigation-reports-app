@@ -7,6 +7,7 @@ import { FormSection } from "../components/FormSection";
 import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
 import { StockLotPicker } from "../components/StockLotPicker";
+import { useToast } from "../components/Toast";
 import { DynamicField } from "../components/reports/DynamicField";
 import { RepeatableNestFields } from "../components/reports/RepeatableNestFields";
 import { RepeatableRodentFields } from "../components/reports/RepeatableRodentFields";
@@ -231,6 +232,7 @@ export function NewReport() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const { toast } = useToast();
   const identificacaoRef = useRef(null);
   const setInitial = (entryId, value) =>
     setForm((current) => ({
@@ -541,9 +543,11 @@ export function NewReport() {
         },
         fotos,
       });
+      toast("Relatório criado.", "ok");
       navigate(`/relatorios/${item.id}`);
     } catch (err) {
       setError(err.message);
+      toast(err.message, "erro");
     } finally {
       setBusy(false);
       setUploadProgress(null);

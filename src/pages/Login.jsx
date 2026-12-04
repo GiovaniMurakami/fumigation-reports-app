@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
+import { consumeSessionReason } from "../auth/session";
 import { useAuth } from "../auth/AuthContext";
 import { Brand } from "../components/Brand";
 import { Field } from "../components/Field";
@@ -8,11 +9,22 @@ import { Field } from "../components/Field";
 export function Login() {
   const { auth, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ nome: "", email: "", senha: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (auth) return <Navigate to="/" replace />;
+
+  const sessionHint = useMemo(() => {
+    const reason = location.state?.reason || consumeSessionReason();
+    return reason === "expired" ? "Sua sessão expirou. Entre novamente para continuar." : "";
+  }, [location.state]);
+
+  if (auth) {
+    const dest = location.state?.from?.pathname || "/";
+    return <Navigate to={dest} replace />;
+  }
+
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -27,7 +39,8 @@ export function Login() {
       } else {
         const data = await api.login(form);
         login(data);
-        navigate("/");
+        const dest = location.state?.from?.pathname || "/";
+        navigate(dest, { replace: true });
       }
     } catch (err) {
       setError(err.message);
@@ -78,6 +91,7 @@ export function Login() {
             ? "Acesse seus relatórios e lotes."
             : "Um admin irá validar a empresa e as permissões."}
         </p>
+        {sessionHint ? <p className="aviso-sessao">{sessionHint}</p> : null}
         <form onSubmit={submit}>
           {mode === "cadastro" && (
             <Field

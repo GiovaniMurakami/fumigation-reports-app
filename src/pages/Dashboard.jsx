@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRefetchOnFocus } from "../hooks/useRefetchOnFocus";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
@@ -345,6 +346,19 @@ export function Dashboard() {
   useEffect(() => {
     loadOverview("", "");
   }, []);
+
+  useRefetchOnFocus(() => {
+    if (viewMode === "weeks") {
+      void loadWeeks(appliedQuery, appliedDataOs);
+      return;
+    }
+    if (selectedControl) {
+      void load(appliedQuery, pagination.pagina || 1, appliedDataOs, selectedControl, PAGE_SIZE);
+      return;
+    }
+    void loadOverview(appliedQuery, appliedDataOs);
+  });
+
   const hasActiveFilters = Boolean(appliedQuery || appliedDataOs || selectedControl);
   const clearFilters = () => {
     setQuery("");

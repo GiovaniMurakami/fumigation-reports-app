@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { AppleIcon } from "./AppleIcon";
 import { Brand } from "./Brand";
+import { OfflineBanner } from "./Toast";
 
 export function Layout({ children }) {
   const { auth, logout } = useAuth();
@@ -22,6 +23,7 @@ export function Layout({ children }) {
 
   return (
     <div className="app-shell">
+      <OfflineBanner />
       <header className="app-header">
         <NavLink
           className="brand-link"

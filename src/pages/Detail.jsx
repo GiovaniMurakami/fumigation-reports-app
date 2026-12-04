@@ -8,6 +8,7 @@ import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
 import { DetailSkeleton } from "../components/Skeleton";
 import { StockLotPicker } from "../components/StockLotPicker";
+import { useToast } from "../components/Toast";
 import { formCatalog } from "../formTemplates";
 import { dateToIso, nowDateTimeInputValue, toDateTimeInputValue } from "../utils/dateTime";
 import { formatDate, formatValue } from "../utils/formatters";
@@ -328,6 +329,7 @@ async function uploadFiles(files, onProgress) {
 
 export function Detail({ shared = false }) {
   const { auth } = useAuth();
+  const { toast } = useToast();
   const params = useParams();
   const navigate = useNavigate();
   const [item, setItem] = useState(null);
@@ -687,9 +689,11 @@ export function Detail({ shared = false }) {
     setError("");
     try {
       await api.excluir(item.id);
+      toast("Relatório excluído.", "ok");
       navigate("/");
     } catch (e) {
       setError(e.message);
+      toast(e.message, "erro");
       setDeleteOpen(false);
     } finally {
       setDeleting(false);
