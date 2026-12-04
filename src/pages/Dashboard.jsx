@@ -91,9 +91,38 @@ const weekRangeLabel = (inicio, fim) => {
   return `${start} – ${end}`;
 };
 
-const joinSummary = (values, empty = "—") => {
-  const list = Array.isArray(values) ? values.filter(Boolean) : [];
-  return list.length ? list.join(" · ") : empty;
+/** Achata semana → empresa → cliente → tipo em semana → tipo (totais + O.S.). */
+const consolidateWeekTipos = (semana) => {
+  const mapa = new Map();
+  for (const empresa of semana.empresas || []) {
+    for (const cliente of empresa.clientes || []) {
+      for (const tipo of cliente.tipos || []) {
+        const tipoControle = normalizeControlName(tipo.tipoControle || "Relatório de controle");
+        const atual = mapa.get(tipoControle) || {
+          tipoControle,
+          total: 0,
+          itens: [],
+        };
+        atual.total += Number(tipo.total) || 0;
+        for (const item of tipo.itens || []) {
+          if (!item?.id || atual.itens.some((existente) => existente.id === item.id)) continue;
+          atual.itens.push({
+            id: item.id,
+            numeroOs: item.numeroOs || "",
+          });
+        }
+        mapa.set(tipoControle, atual);
+      }
+    }
+  }
+  return [...mapa.values()]
+    .map((tipo) => ({
+      ...tipo,
+      itens: [...tipo.itens].sort((a, b) =>
+        (a.numeroOs || a.id).localeCompare(b.numeroOs || b.id, "pt-BR"),
+      ),
+    }))
+    .sort((a, b) => b.total - a.total || a.tipoControle.localeCompare(b.tipoControle, "pt-BR"));
 };
 
 const resumoRelatorio = (item) => {
@@ -177,6 +206,7 @@ export function Dashboard() {
   const [latestItems, setLatestItems] = useState([]);
   const [semanas, setSemanas] = useState([]);
   const [expandedWeeks, setExpandedWeeks] = useState(() => new Set());
+  const [expandedWeekTipos, setExpandedWeekTipos] = useState(() => new Set());
   const [pagination, setPagination] = useState({
     pagina: 1,
     limite: OVERVIEW_LIMIT,
@@ -298,6 +328,7 @@ export function Dashboard() {
       const nextSemanas = Array.isArray(response.semanas) ? response.semanas : [];
       setSemanas(nextSemanas);
       setExpandedWeeks(new Set(nextSemanas.slice(0, 1).map((semana) => semana.weekKey)));
+      setExpandedWeekTipos(new Set());
       const total = nextSemanas.reduce((sum, semana) => sum + (Number(semana.total) || 0), 0);
       setPagination({
         pagina: 1,
@@ -338,6 +369,15 @@ export function Dashboard() {
       const next = new Set(current);
       if (next.has(weekKey)) next.delete(weekKey);
       else next.add(weekKey);
+      return next;
+    });
+  };
+  const toggleWeekTipo = (weekKey, tipoControle) => {
+    const key = `${weekKey}::${tipoControle}`;
+    setExpandedWeekTipos((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
@@ -598,6 +638,7 @@ export function Dashboard() {
             <div className="weekly-report-list">
               {semanas.map((semana) => {
                 const expanded = expandedWeeks.has(semana.weekKey);
+                const tipos = consolidateWeekTipos(semana);
                 return (
                   <section className={`weekly-report-card${expanded ? " open" : ""}`} key={semana.weekKey}>
                     <button
@@ -612,86 +653,57 @@ export function Dashboard() {
                       </div>
                       <div className="weekly-report-meta">
                         <span>
-                          {semana.total} relatório{semana.total !== 1 && "s"}
+                          {semana.total} serviço{semana.total !== 1 && "s"}
                         </span>
                         <AppleIcon name={expanded ? "chevronUp" : "chevronDown"} size={18} />
                       </div>
                     </button>
                     {expanded && (
-                      <div className="weekly-report-body">
-                        {semana.empresas.map((empresa) => (
-                          <div className="weekly-empresa" key={`${semana.weekKey}-${empresa.empresa}`}>
-                            <div className="weekly-empresa-head">
-                              <b>{empresa.empresa}</b>
-                              <span>
-                                {empresa.total} serviço{empresa.total !== 1 && "s"}
-                              </span>
-                            </div>
-                            {empresa.clientes.map((cliente) => (
-                              <div
-                                className="weekly-cliente"
-                                key={`${semana.weekKey}-${empresa.empresa}-${cliente.cliente}`}
-                              >
-                                <div className="weekly-cliente-head">
-                                  <b>{cliente.cliente}</b>
-                                  <span>
-                                    {cliente.total} relatório{cliente.total !== 1 && "s"}
-                                  </span>
-                                </div>
-                                <div className="weekly-tipo-list">
-                                  {cliente.tipos.map((tipo) => (
-                                    <article
-                                      className="weekly-tipo-card"
-                                      key={`${semana.weekKey}-${empresa.empresa}-${cliente.cliente}-${tipo.tipoControle}`}
-                                    >
-                                      <div className="weekly-tipo-head">
-                                        <b>{tipo.tipoControle}</b>
-                                        <span>
-                                          {tipo.total} relatório{tipo.total !== 1 && "s"}
-                                        </span>
-                                      </div>
-                                      <dl className="weekly-tipo-stats">
-                                        <div>
-                                          <dt>Período</dt>
-                                          <dd>
-                                            {tipo.primeiraData || tipo.ultimaData
-                                              ? weekRangeLabel(tipo.primeiraData, tipo.ultimaData)
-                                              : "—"}
-                                          </dd>
-                                        </div>
-                                        <div>
-                                          <dt>Lotes</dt>
-                                          <dd>{joinSummary(tipo.lotes)}</dd>
-                                        </div>
-                                        <div>
-                                          <dt>Produtos</dt>
-                                          <dd>{joinSummary(tipo.produtos)}</dd>
-                                        </div>
-                                        <div>
-                                          <dt>Quantidades</dt>
-                                          <dd>{joinSummary(tipo.quantidades)}</dd>
-                                        </div>
-                                      </dl>
-                                      <div className="weekly-tipo-tags">
-                                        {(tipo.itens || []).map((item) => (
-                                          <button
-                                            className="report-tag"
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => navigate(`/relatorios/${item.id}`)}
-                                          >
-                                            <span>{item.numeroOs || item.id}</span>
-                                            <small>Abrir relatório</small>
-                                          </button>
-                                        ))}
-                                      </div>
-                                    </article>
-                                  ))}
-                                </div>
-                              </div>
-                            ))}
+                      <div className="weekly-report-body weekly-report-body-flat">
+                        {tipos.length === 0 ? (
+                          <p className="muted">Nenhum serviço nesta semana.</p>
+                        ) : (
+                          <div className="weekly-tipo-list">
+                            {tipos.map((tipo) => {
+                              const tipoKey = `${semana.weekKey}::${tipo.tipoControle}`;
+                              const tipoAberto = expandedWeekTipos.has(tipoKey);
+                              return (
+                                <article
+                                  className={`weekly-tipo-card${tipoAberto ? " open" : ""}`}
+                                  key={tipoKey}
+                                >
+                                  <button
+                                    className="weekly-tipo-toggle"
+                                    type="button"
+                                    aria-expanded={tipoAberto}
+                                    onClick={() => toggleWeekTipo(semana.weekKey, tipo.tipoControle)}
+                                  >
+                                    <b>{tipo.tipoControle}</b>
+                                    <span>
+                                      {tipo.total}
+                                      <AppleIcon name={tipoAberto ? "chevronUp" : "chevronDown"} size={16} />
+                                    </span>
+                                  </button>
+                                  {tipoAberto && (
+                                    <div className="weekly-tipo-tags">
+                                      {tipo.itens.map((item) => (
+                                        <button
+                                          className="report-tag"
+                                          key={item.id}
+                                          type="button"
+                                          onClick={() => navigate(`/relatorios/${item.id}`)}
+                                        >
+                                          <span>{item.numeroOs || item.id}</span>
+                                          <small>Abrir</small>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </article>
+                              );
+                            })}
                           </div>
-                        ))}
+                        )}
                       </div>
                     )}
                   </section>

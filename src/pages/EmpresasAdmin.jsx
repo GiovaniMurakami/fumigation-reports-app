@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { api, apiBaseUrl } from "../api";
 import { useAuth } from "../auth/AuthContext";
@@ -73,6 +73,8 @@ function ChipTextList({ label, values, onChange, placeholder, emptyText, draftVa
 export function EmpresasAdmin() {
   const { auth } = useAuth();
   const navigate = useNavigate();
+  const [aba, setAba] = useState("empresas");
+  const [buscaEmpresa, setBuscaEmpresa] = useState("");
   const [empresas, setEmpresas] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [empresaForm, setEmpresaForm] = useState(emptyEmpresa);
@@ -102,6 +104,12 @@ export function EmpresasAdmin() {
     if (auth?.usuario?.role === "admin") load().catch(e => setError(e.message));
   }, [auth?.usuario?.role]);
 
+  const empresasFiltradas = useMemo(() => {
+    const q = buscaEmpresa.trim().toLowerCase();
+    if (!q) return empresas;
+    return empresas.filter((empresa) => String(empresa.nome || "").toLowerCase().includes(q));
+  }, [empresas, buscaEmpresa]);
+
   if (auth?.usuario?.role !== "admin") return <Navigate to="/" replace />;
 
   const empresaPayload = () => ({
@@ -122,6 +130,7 @@ export function EmpresasAdmin() {
   };
 
   const novaEmpresa = () => {
+    setAba("empresas");
     setSelectedId("");
     setEmpresaForm(emptyEmpresa);
     setError("");
@@ -265,45 +274,90 @@ export function EmpresasAdmin() {
         <div>
           <p className="eyebrow">ADMIN</p>
           <h1>Empresas e cadastros</h1>
-          <p>Empresas controlam unidades e áreas. Funcionários e assinaturas são cadastros globais.</p>
+          <p>Separe empresas dos cadastros gerais usados em todos os relatórios.</p>
         </div>
-        <button className="secondary" onClick={novaEmpresa}>Nova empresa</button>
+        {aba === "empresas" && (
+          <button className="secondary" onClick={novaEmpresa}>Nova empresa</button>
+        )}
       </div>
+
+      <div className="tabs admin-tabs" role="tablist" aria-label="Seções administrativas">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={aba === "empresas"}
+          className={aba === "empresas" ? "active" : ""}
+          onClick={() => { setAba("empresas"); setError(""); setSuccess(""); }}
+        >
+          Empresas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={aba === "cadastros"}
+          className={aba === "cadastros" ? "active" : ""}
+          onClick={() => { setAba("cadastros"); setError(""); setSuccess(""); }}
+        >
+          Cadastros gerais
+        </button>
+      </div>
+
       {error && <div className="error">{error}</div>}
       {success && <div className="success">{success}</div>}
-      <div className="admin-grid">
-        <aside className="admin-list">
-          {empresas.map(empresa => (
-            <button key={empresa.id} className={selectedId === empresa.id ? "active" : ""} onClick={() => selectEmpresa(empresa)}>
-              <b>{empresa.nome}</b>
-              <span>{empresa.unidades?.length || 0} unidade(s)</span>
-            </button>
-          ))}
-        </aside>
-        <div className="admin-stack">
-          <form className="detail-card" onSubmit={salvarEmpresa}>
-            <h2>Empresa</h2>
-            <Field label="Nome da empresa" value={empresaForm.nome} onChange={nome => setEmpresaForm({ ...empresaForm, nome })} required />
-            <div className="dynamic-grid compact-master-grid">
-              <ChipTextList
-                label="Unidade / cliente"
-                values={empresaForm.unidades}
-                onChange={unidades => setEmpresaForm({ ...empresaForm, unidades })}
-                placeholder="Ex.: Ingredion Balsa Nova"
-                emptyText="Nenhuma unidade cadastrada."
+
+      {aba === "empresas" ? (
+        <div className="admin-grid">
+          <aside className="admin-list">
+            <label className="admin-search">
+              <span className="sr-only">Buscar empresa</span>
+              <input
+                value={buscaEmpresa}
+                onChange={(e) => setBuscaEmpresa(e.target.value)}
+                placeholder="Buscar empresa…"
               />
-              <ChipTextList
-                label="Área / setor"
-                values={empresaForm.areasSetores}
-                onChange={areasSetores => setEmpresaForm({ ...empresaForm, areasSetores })}
-                placeholder="Ex.: Almoxarifado"
-                emptyText="Nenhuma área cadastrada."
-              />
-            </div>
-            <div className="form-actions">
-              <button className="primary" disabled={busy}>{busy ? "Salvando..." : "Salvar empresa"}</button>
-            </div>
-          </form>
+            </label>
+            {empresasFiltradas.map(empresa => (
+              <button key={empresa.id} className={selectedId === empresa.id ? "active" : ""} onClick={() => selectEmpresa(empresa)}>
+                <b>{empresa.nome}</b>
+                <span>{empresa.unidades?.length || 0} unidade(s)</span>
+              </button>
+            ))}
+            {!empresasFiltradas.length && (
+              <p className="muted chip-empty">Nenhuma empresa encontrada.</p>
+            )}
+          </aside>
+          <div className="admin-stack">
+            <form className="detail-card" onSubmit={salvarEmpresa}>
+              <h2>{selectedId ? "Editar empresa" : "Nova empresa"}</h2>
+              <p className="muted admin-card-hint">Unidades e áreas aparecem no formulário de novo relatório desta empresa.</p>
+              <Field label="Nome da empresa" value={empresaForm.nome} onChange={nome => setEmpresaForm({ ...empresaForm, nome })} required />
+              <div className="dynamic-grid compact-master-grid">
+                <ChipTextList
+                  label="Unidade / cliente"
+                  values={empresaForm.unidades}
+                  onChange={unidades => setEmpresaForm({ ...empresaForm, unidades })}
+                  placeholder="Ex.: Ingredion Balsa Nova"
+                  emptyText="Nenhuma unidade cadastrada."
+                />
+                <ChipTextList
+                  label="Área / setor"
+                  values={empresaForm.areasSetores}
+                  onChange={areasSetores => setEmpresaForm({ ...empresaForm, areasSetores })}
+                  placeholder="Ex.: Almoxarifado"
+                  emptyText="Nenhuma área cadastrada."
+                />
+              </div>
+              <div className="form-actions">
+                <button className="primary" disabled={busy}>{busy ? "Salvando..." : "Salvar empresa"}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : (
+        <div className="admin-stack admin-stack-solo">
+          <p className="notice admin-global-notice">
+            Funcionários, clientes e assinaturas valem para <b>todas as empresas</b>.
+          </p>
 
           <section className="detail-card">
             <h2>Funcionários</h2>
@@ -363,7 +417,7 @@ export function EmpresasAdmin() {
             </section>
           </section>
         </div>
-      </div>
+      )}
     </Layout>
   );
 }

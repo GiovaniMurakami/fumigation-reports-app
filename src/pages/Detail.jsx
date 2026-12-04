@@ -7,6 +7,7 @@ import { DateInput } from "../components/DateInput";
 import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
 import { DetailSkeleton } from "../components/Skeleton";
+import { StockLotPicker } from "../components/StockLotPicker";
 import { formCatalog } from "../formTemplates";
 import { dateToIso, nowDateTimeInputValue, toDateTimeInputValue } from "../utils/dateTime";
 import { formatDate, formatValue } from "../utils/formatters";
@@ -1082,6 +1083,25 @@ export function Detail({ shared = false }) {
                     + Adicionar lote
                   </button>
                 </div>
+                <StockLotPicker
+                  onPick={(estoqueItem) => {
+                    const quantidade = `${estoqueItem.quantidade} ${estoqueItem.unidade || "kg"}`.trim();
+                    const vazia = editForm.lotesQuantidades.findIndex((linha) => !linha.lote && !linha.quantidade);
+                    if (vazia >= 0) {
+                      updateEditField(
+                        "lotesQuantidades",
+                        editForm.lotesQuantidades.map((linha, index) =>
+                          index === vazia ? { lote: estoqueItem.lote, quantidade } : linha,
+                        ),
+                      );
+                    } else {
+                      updateEditField("lotesQuantidades", [
+                        ...editForm.lotesQuantidades,
+                        { lote: estoqueItem.lote, quantidade },
+                      ]);
+                    }
+                  }}
+                />
                 {editForm.lotesQuantidades.map((linha, index) => (
                   <div className="edit-lot-row" key={index}>
                     <label className="field">

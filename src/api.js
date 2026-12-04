@@ -133,6 +133,12 @@ export const api = {
   excluir: (id) => request(`/relatorios/${encodeURIComponent(id)}`, { method: "DELETE" }),
   compartilhar: (id) => request(`/relatorios/${id}/compartilhar`, { method: "POST" }),
   publico: (token) => request(`/publico/relatorios/${encodeURIComponent(token)}`, {}, false),
+  listarEstoqueDisponivel: ({ lote = "" } = {}) => {
+    const params = new URLSearchParams();
+    if (lote) params.set("lote", lote);
+    const query = params.toString();
+    return request(`/estoque/disponivel${query ? `?${query}` : ""}`);
+  },
   async upload(file) {
     const otimizado = await otimizarImagemParaWebp(file);
     const signed = await request("/uploads/url", {

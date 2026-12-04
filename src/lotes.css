@@ -1,3 +1,36 @@
+.stock-picker { margin-bottom: 10px; }
+.stock-picker-panel {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8faf8;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+.stock-picker-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+.stock-picker-panel li button {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.stock-picker-panel li button:hover {
+  border-color: rgba(22, 113, 59, 0.35);
+}
+.stock-picker-hint { margin: 0 0 10px; font-size: 13px; }
+
 .lot-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .lotes-fields { display: grid; gap: 12px; margin-bottom: 22px; }
 .lote-row { display: grid; grid-template-columns: 1fr 40px; gap: 8px; align-items: end; }

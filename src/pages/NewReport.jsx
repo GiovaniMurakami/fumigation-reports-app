@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
@@ -6,6 +6,7 @@ import { Field } from "../components/Field";
 import { FormSection } from "../components/FormSection";
 import { ImageDropzone } from "../components/ImageDropzone";
 import { Layout } from "../components/Layout";
+import { StockLotPicker } from "../components/StockLotPicker";
 import { DynamicField } from "../components/reports/DynamicField";
 import { RepeatableNestFields } from "../components/reports/RepeatableNestFields";
 import { RepeatableRodentFields } from "../components/reports/RepeatableRodentFields";
@@ -25,12 +26,36 @@ import {
   technicianResponsibleLabel,
 } from "../utils/reportFields";
 
+const DRAFT_KEY = "fumigacao.novoRelatorio.ultimo";
+
 const initialReport = {
   empresa: "",
   assinaturaIds: [],
   dadosIniciais: {},
   dadosAtividade: {},
 };
+
+function lerRascunhoPreferencias() {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return {
+      empresa: typeof parsed.empresa === "string" ? parsed.empresa : "",
+      controle: typeof parsed.controle === "string" ? parsed.controle : "",
+    };
+  } catch {
+    return {};
+  }
+}
+
+function salvarPreferencias(empresa, controle) {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ empresa, controle }));
+  } catch {
+    // ignore quota / private mode
+  }
+}
 
 const fumigationStartDateId = "entry.1661451672";
 const fumigationEndDateId = "entry.2031509747";
@@ -132,6 +157,21 @@ function LoadingLots({ values, onChange }) {
     onChange(values.filter((_, itemIndex) => itemIndex !== index));
   return (
     <div className="lotes-fields loading-lotes-fields">
+      <StockLotPicker
+        onPick={(item) => {
+          const quantidade = `${item.quantidade} ${item.unidade || "kg"}`.trim();
+          const vazia = values.findIndex((linha) => !linha.lote && !linha.quantidade);
+          if (vazia >= 0) {
+            onChange(
+              values.map((linha, index) =>
+                index === vazia ? { lote: item.lote, quantidade } : linha,
+              ),
+            );
+          } else {
+            onChange([...values, { lote: item.lote, quantidade }]);
+          }
+        }}
+      />
       {values.map((item, index) => (
         <div className="lote-row loading-lote-row" key={index}>
           <Field
@@ -171,7 +211,14 @@ function LoadingLots({ values, onChange }) {
 
 export function NewReport() {
   const { auth } = useAuth();
-  const [form, setForm] = useState(initialReport);
+  const preferencias = lerRascunhoPreferencias();
+  const [form, setForm] = useState(() => ({
+    ...initialReport,
+    empresa: preferencias.empresa || "",
+    dadosIniciais: preferencias.controle
+      ? { "entry.1424091944": preferencias.controle }
+      : {},
+  }));
   const [empresas, setEmpresas] = useState([]);
   const [cadastrosGlobais, setCadastrosGlobais] = useState({ assinaturas: [] });
   const [funcionarios, setFuncionarios] = useState([]);
@@ -184,16 +231,48 @@ export function NewReport() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const identificacaoRef = useRef(null);
   const setInitial = (entryId, value) =>
-    setForm({
-      ...form,
-      dadosIniciais: { ...form.dadosIniciais, [entryId]: value },
-    });
+    setForm((current) => ({
+      ...current,
+      dadosIniciais: { ...current.dadosIniciais, [entryId]: value },
+    }));
   const setActivity = (entryId, value) =>
-    setForm({
-      ...form,
-      dadosAtividade: { ...form.dadosAtividade, [entryId]: value },
+    setForm((current) => ({
+      ...current,
+      dadosAtividade: { ...current.dadosAtividade, [entryId]: value },
+    }));
+
+  const trocarEmpresa = (empresa) => {
+    setForm((current) => {
+      const dadosIniciais = { ...current.dadosIniciais };
+      delete dadosIniciais["entry.1721614377"];
+      delete dadosIniciais["entry.1994831449"];
+      return {
+        ...current,
+        empresa,
+        assinaturaIds: [],
+        dadosIniciais,
+      };
     });
+  };
+
+  const trocarControle = (proximo) => {
+    setForm((current) => ({
+      ...current,
+      dadosIniciais: {
+        ...current.dadosIniciais,
+        "entry.1424091944": proximo,
+      },
+      dadosAtividade: {},
+    }));
+    setRepeatableValues({});
+    setFumigationLotes([""]);
+    setLoadingLots([{ lote: "", quantidade: "" }]);
+    requestAnimationFrame(() => {
+      identificacaoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
   const moveFile = (index, direction) =>
     setFiles((current) => moveItem(current, index, direction));
   const removeFile = (index) =>
@@ -238,6 +317,11 @@ export function NewReport() {
     if (userEmpresa && !form.empresa)
       setForm((current) => ({ ...current, empresa: userEmpresa }));
   }, [userEmpresa, form.empresa]);
+
+  useEffect(() => {
+    salvarPreferencias(empresaRelatorio || form.empresa, controle || "");
+  }, [empresaRelatorio, form.empresa, controle]);
+
   useEffect(() => {
     Promise.all([
       api.listarEmpresas(),
@@ -499,9 +583,7 @@ export function NewReport() {
                 value={form.empresa}
                 required
                 disabled={Boolean(userEmpresa)}
-                onChange={(e) =>
-                  setForm({ ...form, empresa: e.target.value, assinaturaIds: [] })
-                }
+                onChange={(e) => trocarEmpresa(e.target.value)}
               >
                 <option value="">Selecione</option>
                 {empresas.map((empresa) => (
@@ -516,7 +598,7 @@ export function NewReport() {
               <select
                 value={controle}
                 required
-                onChange={(e) => setInitial("entry.1424091944", e.target.value)}
+                onChange={(e) => trocarControle(e.target.value)}
               >
                 <option value="">Selecione</option>
                 {formCatalog.controlOptions.map((option) => (
@@ -529,6 +611,7 @@ export function NewReport() {
           </div>
         </FormSection>
         {controle && (
+          <div ref={identificacaoRef}>
           <FormSection number="02" title="Identificação">
             <div className="dynamic-grid">
               {!isLoadingReport && (
@@ -615,7 +698,7 @@ export function NewReport() {
                           }
                         />
                         <span className="signature-check" aria-hidden="true">
-                          ?
+                          ✓
                         </span>
                         <span className="signature-option-copy">
                           <b>{assinatura.nome}</b>
@@ -628,6 +711,7 @@ export function NewReport() {
               )}
             </div>
           </FormSection>
+          </div>
         )}
         {controle && (
           <FormSection
@@ -871,7 +955,7 @@ export function NewReport() {
           </FormSection>
         )}
         {error && <div className="error">{error}</div>}
-        <div className="form-actions">
+        <div className="form-actions form-actions-sticky">
           <button
             type="button"
             className="secondary"
