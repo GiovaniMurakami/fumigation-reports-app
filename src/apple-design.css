@@ -1043,11 +1043,38 @@ body {
   border-bottom: 1px solid rgba(20, 50, 31, 0.08);
 }
 
+.weekly-tipo-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+.weekly-tipo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.weekly-tipo-share {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.weekly-tipo-share:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .weekly-tipo-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 14px 14px;
+  padding: 0;
+}
+
+.weekly-share-notice {
+  margin-bottom: 12px;
 }
 
 .weekly-report-card-skeleton .weekly-report-toggle {
