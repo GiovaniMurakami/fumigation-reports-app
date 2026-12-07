@@ -54,7 +54,7 @@ export function Login() {
         <Brand />
         <p className="eyebrow">EVIDÊNCIA. CONTROLE. CONFIANÇA.</p>
         <h1>Tratamentos documentados do campo ao cliente.</h1>
-        <p>
+        <p className="auth-lead">
           Centralize relatórios de fumigação, fotos e informações por lote em um
           único lugar seguro.
         </p>
@@ -86,7 +86,7 @@ export function Login() {
           </button>
         </div>
         <h2>{mode === "login" ? "Bem-vindo de volta" : "Solicitar acesso"}</h2>
-        <p>
+        <p className="auth-card-lead">
           {mode === "login"
             ? "Acesse seus relatórios e lotes."
             : "Um admin irá validar a empresa e as permissões."}
@@ -99,6 +99,7 @@ export function Login() {
               value={form.nome}
               onChange={(nome) => setForm({ ...form, nome })}
               required
+              autoComplete="name"
             />
           )}
           <Field
@@ -107,6 +108,7 @@ export function Login() {
             value={form.email}
             onChange={(email) => setForm({ ...form, email })}
             required
+            autoComplete="email"
           />
           <Field
             label="Senha"
@@ -115,6 +117,7 @@ export function Login() {
             value={form.senha}
             onChange={(senha) => setForm({ ...form, senha })}
             required
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
           />
           {error && (
             <div

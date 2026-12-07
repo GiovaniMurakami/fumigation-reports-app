@@ -4,12 +4,16 @@ import { api, apiBaseUrl } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { Field } from "../components/Field";
 import { Layout } from "../components/Layout";
+import { formCatalog } from "../formTemplates";
 
-const emptyEmpresa = { nome: "", unidades: [], areasSetores: [] };
+const emptyEmpresa = { nome: "", unidades: [], areasSetores: [], notificacoesEmail: {} };
 const emptyGlobais = { assinaturas: [] };
+const tiposControleOpcoes = formCatalog.controlOptions || [];
 
 const normalizeList = (items) => items?.length ? items : [""];
 const cleanItems = (items) => [...new Set((items || []).map(item => item.trim()).filter(Boolean))];
+const cleanEmails = (items) => [...new Set((items || []).map(item => item.trim().toLowerCase()).filter(Boolean))];
+const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const assinaturaPreviewUrl = url => url ? `${apiBaseUrl}/imagens/proxy?url=${encodeURIComponent(url)}` : "";
 const nomeArquivo = file => (file?.name || "Assinatura").replace(/\.[^.]+$/, "").trim().slice(0, 120) || "Assinatura";
 
@@ -83,6 +87,7 @@ export function EmpresasAdmin() {
   const [funcionarioDraft, setFuncionarioDraft] = useState("");
   const [clientesForm, setClientesForm] = useState([""]);
   const [clienteDraft, setClienteDraft] = useState("");
+  const [emailDrafts, setEmailDrafts] = useState({});
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
@@ -112,11 +117,19 @@ export function EmpresasAdmin() {
 
   if (auth?.usuario?.role !== "admin") return <Navigate to="/" replace />;
 
-  const empresaPayload = () => ({
-    nome: empresaForm.nome,
-    unidades: cleanItems(empresaForm.unidades),
-    areasSetores: cleanItems(empresaForm.areasSetores),
-  });
+  const empresaPayload = () => {
+    const notificacoesEmail = {};
+    for (const [tipo, emails] of Object.entries(empresaForm.notificacoesEmail || {})) {
+      const limpos = cleanEmails(emails);
+      if (limpos.length) notificacoesEmail[tipo] = limpos;
+    }
+    return {
+      nome: empresaForm.nome,
+      unidades: cleanItems(empresaForm.unidades),
+      areasSetores: cleanItems(empresaForm.areasSetores),
+      notificacoesEmail,
+    };
+  };
 
   const selectEmpresa = (empresa) => {
     setSelectedId(empresa.id);
@@ -124,7 +137,9 @@ export function EmpresasAdmin() {
       nome: empresa.nome || "",
       unidades: empresa.unidades || [],
       areasSetores: empresa.areasSetores || [],
+      notificacoesEmail: empresa.notificacoesEmail || {},
     });
+    setEmailDrafts({});
     setError("");
     setSuccess("");
   };
@@ -133,8 +148,19 @@ export function EmpresasAdmin() {
     setAba("empresas");
     setSelectedId("");
     setEmpresaForm(emptyEmpresa);
+    setEmailDrafts({});
     setError("");
     setSuccess("");
+  };
+
+  const setEmailsTipo = (tipo, emails) => {
+    setEmpresaForm(current => ({
+      ...current,
+      notificacoesEmail: {
+        ...current.notificacoesEmail,
+        [tipo]: cleanEmails(emails),
+      },
+    }));
   };
 
   async function salvarEmpresa(e) {
@@ -347,6 +373,38 @@ export function EmpresasAdmin() {
                   emptyText="Nenhuma área cadastrada."
                 />
               </div>
+              <section className="admin-notify-block">
+                <div className="chip-editor-head">
+                  <h3>Notificações por e-mail</h3>
+                  <span>{tiposControleOpcoes.length} tipos</span>
+                </div>
+                <p className="muted admin-card-hint">
+                  Ao criar um relatório do tipo abaixo, o SES envia automaticamente para os e-mails cadastrados.
+                </p>
+                <div className="admin-notify-list">
+                  {tiposControleOpcoes.map(tipo => (
+                    <ChipTextList
+                      key={tipo}
+                      label={tipo}
+                      values={empresaForm.notificacoesEmail?.[tipo] || []}
+                      onChange={(emails) => {
+                        const limpos = cleanEmails(emails);
+                        const invalidos = limpos.filter(email => !isEmail(email));
+                        if (invalidos.length) {
+                          setError(`E-mail inválido para "${tipo}": ${invalidos.join(", ")}`);
+                          return;
+                        }
+                        setError("");
+                        setEmailsTipo(tipo, limpos);
+                      }}
+                      draftValue={emailDrafts[tipo] || ""}
+                      onDraftChange={value => setEmailDrafts(current => ({ ...current, [tipo]: value }))}
+                      placeholder="email@cliente.com"
+                      emptyText="Sem destinatários para este tipo."
+                    />
+                  ))}
+                </div>
+              </section>
               <div className="form-actions">
                 <button className="primary" disabled={busy}>{busy ? "Salvando..." : "Salvar empresa"}</button>
               </div>
