@@ -210,6 +210,7 @@ export function Dashboard() {
   const [expandedWeekTipos, setExpandedWeekTipos] = useState(() => new Set());
   const [sharingTipoKey, setSharingTipoKey] = useState("");
   const [shareNotice, setShareNotice] = useState("");
+  const [whatsappPendingUrl, setWhatsappPendingUrl] = useState("");
   const [pagination, setPagination] = useState({
     pagina: 1,
     limite: OVERVIEW_LIMIT,
@@ -402,11 +403,12 @@ export function Dashboard() {
     const itens = Array.isArray(tipo.itens) ? tipo.itens.filter((item) => item?.id) : [];
     if (!itens.length) {
       setShareNotice("Nenhum relatório para compartilhar neste tipo.");
+      setWhatsappPendingUrl("");
       return;
     }
-    setShareNotice("");
+    setShareNotice("Gerando links compartilháveis…");
+    setWhatsappPendingUrl("");
     setSharingTipoKey(tipoKey);
-    const popup = window.open("about:blank", "_blank");
     try {
       const compartilhados = [];
       for (const item of itens) {
@@ -417,26 +419,44 @@ export function Dashboard() {
         });
       }
       const periodo = weekRangeLabel(semana.inicio, semana.fim);
-      const lista = compartilhados
-        .map((item, index) => `${index + 1}. ${item.numeroOs}\n${item.url}`)
-        .join("\n\n");
-      const mensagem = [
+      const cabecalho = [
         `*${tipo.tipoControle || "Relatório de controle de pragas"} — Bio Safe Pest*`,
         "",
         `*Semana:* ${periodo}`,
         `*Total:* ${compartilhados.length} relatório${compartilhados.length !== 1 ? "s" : ""}`,
         "",
         "*Relatórios:*",
-        lista,
       ].join("\n");
-      const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
-      if (popup) popup.location.href = whatsappUrl;
-      else window.location.href = whatsappUrl;
-      setShareNotice(
-        `${compartilhados.length} link${compartilhados.length !== 1 ? "s" : ""} gerado${compartilhados.length !== 1 ? "s" : ""} para WhatsApp.`,
+      const linhas = compartilhados.map(
+        (item, index) => `${index + 1}. ${item.numeroOs}\n${item.url}`,
       );
+      let incluidos = linhas.length;
+      let mensagem = `${cabecalho}\n${linhas.join("\n\n")}`;
+      let whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+      while (incluidos > 1 && whatsappUrl.length > 1800) {
+        incluidos -= 1;
+        const restantes = compartilhados.length - incluidos;
+        mensagem = [
+          cabecalho,
+          linhas.slice(0, incluidos).join("\n\n"),
+          "",
+          `_…e mais ${restantes} relatório${restantes !== 1 ? "s" : ""}_`,
+        ].join("\n");
+        whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+      }
+      const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      if (!opened) {
+        setWhatsappPendingUrl(whatsappUrl);
+        setShareNotice(
+          `${compartilhados.length} link${compartilhados.length !== 1 ? "s" : ""} gerado${compartilhados.length !== 1 ? "s" : ""}. Clique para abrir o WhatsApp.`,
+        );
+      } else {
+        setShareNotice(
+          `${compartilhados.length} link${compartilhados.length !== 1 ? "s" : ""} gerado${compartilhados.length !== 1 ? "s" : ""} para WhatsApp.`,
+        );
+      }
     } catch (e) {
-      popup?.close();
+      setWhatsappPendingUrl("");
       setShareNotice(e.message || "Não foi possível compartilhar os relatórios.");
     } finally {
       setSharingTipoKey("");
@@ -696,7 +716,19 @@ export function Dashboard() {
             </div>
           )}
           {isWeeklyView && shareNotice && (
-            <div className="notice weekly-share-notice">{shareNotice}</div>
+            <div className="notice weekly-share-notice">
+              <span>{shareNotice}</span>
+              {whatsappPendingUrl && (
+                <a
+                  className="whatsapp weekly-tipo-share"
+                  href={whatsappPendingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir WhatsApp
+                </a>
+              )}
+            </div>
           )}
           {isWeeklyView && (
             <div className="weekly-report-list">

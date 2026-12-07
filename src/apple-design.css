@@ -1075,6 +1075,10 @@ body {
 
 .weekly-share-notice {
   margin-bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .weekly-report-card-skeleton .weekly-report-toggle {

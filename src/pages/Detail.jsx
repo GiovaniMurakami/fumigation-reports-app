@@ -422,7 +422,6 @@ export function Detail({ shared = false }) {
   }
 
   async function shareWhatsApp() {
-    const popup = window.open("about:blank", "_blank");
     try {
       const data = await api.compartilhar(item.id);
       setShare(data.url);
@@ -449,10 +448,9 @@ export function Detail({ shared = false }) {
         `*Relatório completo:* ${data.url}`,
       ].join("\n");
       const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
-      if (popup) popup.location.href = whatsappUrl;
-      else window.location.href = whatsappUrl;
+      const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      if (!opened) setError("Permita pop-ups ou use o link gerado abaixo para abrir o WhatsApp.");
     } catch (e) {
-      popup?.close();
       setError(e.message);
     }
   }
