@@ -337,6 +337,7 @@ export function EmpresasAdmin() {
             <label className="admin-search">
               <span className="sr-only">Buscar empresa</span>
               <input
+                type="search"
                 value={buscaEmpresa}
                 onChange={(e) => setBuscaEmpresa(e.target.value)}
                 placeholder="Buscar empresa…"

@@ -139,6 +139,9 @@
 [data-theme="dark"] .chip-input-row input,
 [data-theme="dark"] .date-time-input,
 [data-theme="dark"] .users-search input,
+[data-theme="dark"] .admin-search input,
+[data-theme="dark"] .admin-list input,
+[data-theme="dark"] input:not([type]),
 [data-theme="dark"] input[type="text"],
 [data-theme="dark"] input[type="email"],
 [data-theme="dark"] input[type="password"],
@@ -345,10 +348,26 @@
   color: #e7fff0 !important;
 }
 
-[data-theme="dark"] .chip-empty {
+[data-theme="dark"] .chip-empty,
+[data-theme="dark"] p.chip-empty,
+[data-theme="dark"] .muted.chip-empty,
+[data-theme="dark"] .chip-list-panel .chip-empty,
+[data-theme="dark"] .admin-list .chip-empty {
   background: #121a15 !important;
-  border-color: var(--apple-separator) !important;
-  color: var(--apple-secondary-label) !important;
+  border: 1px dashed var(--apple-separator) !important;
+  color: #a7b6ac !important;
+}
+
+[data-theme="dark"] .admin-search {
+  display: block;
+  margin-bottom: 10px;
+}
+
+[data-theme="dark"] .admin-search input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 11px;
+  padding: 0 12px;
 }
 
 [data-theme="dark"] .chip-item b {
