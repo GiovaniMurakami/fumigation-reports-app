@@ -26,7 +26,8 @@ function ChipTextList({ label, values, onChange, placeholder, emptyText, draftVa
   const addItem = () => {
     const value = draft.trim();
     if (!value) return;
-    onChange(cleanItems([...items, value]));
+    const result = onChange(cleanItems([...items, value]));
+    if (result === false) return;
     setDraft("");
   };
 
@@ -153,15 +154,88 @@ export function EmpresasAdmin() {
     setSuccess("");
   };
 
-  const setEmailsTipo = (tipo, emails) => {
-    setEmpresaForm(current => ({
-      ...current,
-      notificacoesEmail: {
-        ...current.notificacoesEmail,
-        [tipo]: cleanEmails(emails),
-      },
-    }));
+  const montarPayloadComEmails = (notificacoesEmail) => {
+    const limpas = {};
+    for (const [tipo, emails] of Object.entries(notificacoesEmail || {})) {
+      const limpos = cleanEmails(emails);
+      if (limpos.length) limpas[tipo] = limpos;
+    }
+    return {
+      nome: empresaForm.nome,
+      unidades: cleanItems(empresaForm.unidades),
+      areasSetores: cleanItems(empresaForm.areasSetores),
+      notificacoesEmail: limpas,
+    };
   };
+
+  function persistirEmailsTipo(tipo, emails, action) {
+    const limpos = cleanEmails(emails);
+    const invalidos = limpos.filter((email) => !isEmail(email));
+    if (invalidos.length) {
+      setError(`E-mail inválido para "${tipo}": ${invalidos.join(", ")}`);
+      return false;
+    }
+
+    if (!selectedId && !empresaForm.nome.trim()) {
+      setError("Informe o nome da empresa antes de adicionar e-mails.");
+      return false;
+    }
+
+    const previousNotificacoes = empresaForm.notificacoesEmail || {};
+    const notificacoesEmail = {
+      ...previousNotificacoes,
+      [tipo]: limpos,
+    };
+    setEmpresaForm((current) => ({ ...current, notificacoesEmail }));
+    setError("");
+    setSuccess("");
+    setBusy(true);
+
+    (async () => {
+      try {
+        const payload = montarPayloadComEmails(notificacoesEmail);
+        let empresa;
+        if (selectedId) {
+          const data = await api.atualizarEmpresa(selectedId, payload);
+          empresa = data.empresa;
+        } else {
+          const data = await api.criarEmpresa(payload);
+          empresa = data.empresa;
+          if (empresa?.id) setSelectedId(empresa.id);
+        }
+
+        if (empresa) {
+          setEmpresaForm({
+            nome: empresa.nome || "",
+            unidades: empresa.unidades || [],
+            areasSetores: empresa.areasSetores || [],
+            notificacoesEmail: empresa.notificacoesEmail || {},
+          });
+          setEmpresas((current) => {
+            const exists = current.some((item) => item.id === empresa.id);
+            if (!exists) return [...current, empresa].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+            return current.map((item) => (item.id === empresa.id ? empresa : item));
+          });
+        } else {
+          await load();
+        }
+
+        setSuccess(
+          action?.removed
+            ? `E-mail "${action.removed}" removido da empresa.`
+            : `E-mail salvo em "${tipo}".`
+        );
+      } catch (err) {
+        setEmpresaForm((current) => ({ ...current, notificacoesEmail: previousNotificacoes }));
+        setError(err.message);
+        await load().catch(() => {});
+      } finally {
+        setBusy(false);
+      }
+    })();
+
+    return true;
+  }
 
   async function salvarEmpresa(e) {
     e.preventDefault();
@@ -388,16 +462,7 @@ export function EmpresasAdmin() {
                       key={tipo}
                       label={tipo}
                       values={empresaForm.notificacoesEmail?.[tipo] || []}
-                      onChange={(emails) => {
-                        const limpos = cleanEmails(emails);
-                        const invalidos = limpos.filter(email => !isEmail(email));
-                        if (invalidos.length) {
-                          setError(`E-mail inválido para "${tipo}": ${invalidos.join(", ")}`);
-                          return;
-                        }
-                        setError("");
-                        setEmailsTipo(tipo, limpos);
-                      }}
+                      onChange={(emails, action) => persistirEmailsTipo(tipo, emails, action)}
                       draftValue={emailDrafts[tipo] || ""}
                       onDraftChange={value => setEmailDrafts(current => ({ ...current, [tipo]: value }))}
                       placeholder="email@cliente.com"
