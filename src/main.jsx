@@ -4,6 +4,7 @@ import { App } from "./App";
 import "./styles.css";
 import "./lotes.css";
 import "./apple-design.css";
+import "./theme-dark.css";
 
 try {
   const saved = localStorage.getItem("biosafe-theme");
