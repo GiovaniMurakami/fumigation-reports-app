@@ -66,9 +66,29 @@
 [data-theme="dark"] .brand-name,
 [data-theme="dark"] .link,
 [data-theme="dark"] .back,
-[data-theme="dark"] .theme-toggle,
-[data-theme="dark"] .add-lote {
+[data-theme="dark"] .theme-toggle {
   color: var(--apple-label) !important;
+}
+
+[data-theme="dark"] .add-lote {
+  background: #152019 !important;
+  color: #b6ebc8 !important;
+  border: 1px dashed rgba(76, 201, 120, 0.4) !important;
+}
+
+[data-theme="dark"] .add-lote:hover {
+  background: #1c2a22 !important;
+  color: #e9f2ec !important;
+}
+
+[data-theme="dark"] .repeatable-head h3,
+[data-theme="dark"] .edit-empty {
+  color: var(--apple-label) !important;
+}
+
+[data-theme="dark"] .edit-empty {
+  background: var(--control-bg) !important;
+  border-color: var(--apple-separator) !important;
 }
 
 [data-theme="dark"] .brand-name em {
@@ -458,4 +478,144 @@
 [data-theme="dark"] .skeleton,
 [data-theme="dark"] [class*="skeleton"] {
   background: #1a2420 !important;
+}
+
+
+/* ---------- Full sweep: leftover light shells + option cards ---------- */
+[data-theme="dark"] .users-role-option,
+[data-theme="dark"] .company-option,
+[data-theme="dark"] .signature-option,
+[data-theme="dark"] .product-option,
+[data-theme="dark"] .stock-picker-panel,
+[data-theme="dark"] .stock-picker-panel li button,
+[data-theme="dark"] .wa-previa-filters,
+[data-theme="dark"] .wa-previa-card,
+[data-theme="dark"] .wa-previa-card blockquote,
+[data-theme="dark"] .wa-thumb,
+[data-theme="dark"] .photo-item,
+[data-theme="dark"] .compact-signature-item,
+[data-theme="dark"] .signature-check,
+[data-theme="dark"] .section-number,
+[data-theme="dark"] .file-list span,
+[data-theme="dark"] .file-list-item,
+[data-theme="dark"] .modal-close,
+[data-theme="dark"] .account.open,
+[data-theme="dark"] .weekly-report-toggle,
+[data-theme="dark"] .weekly-tipo-toggle {
+  background: var(--control-bg) !important;
+  color: var(--apple-label) !important;
+  border-color: var(--apple-separator) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="dark"] .users-role-option:hover,
+[data-theme="dark"] .users-role-option.selected,
+[data-theme="dark"] .company-option:hover,
+[data-theme="dark"] .company-option.selected,
+[data-theme="dark"] .signature-option:hover,
+[data-theme="dark"] .signature-option.selected,
+[data-theme="dark"] .product-option:hover,
+[data-theme="dark"] .product-option.selected,
+[data-theme="dark"] .image-dropzone.is-dragover,
+[data-theme="dark"] .stock-picker-panel li button:hover,
+[data-theme="dark"] .weekly-tipo-card.open .weekly-tipo-toggle,
+[data-theme="dark"] .account .link:hover {
+  background: rgba(76, 201, 120, 0.14) !important;
+  color: var(--apple-label) !important;
+  border-color: rgba(76, 201, 120, 0.38) !important;
+}
+
+[data-theme="dark"] .users-role-option b,
+[data-theme="dark"] .users-role-option small,
+[data-theme="dark"] .product-option b,
+[data-theme="dark"] .product-option small,
+[data-theme="dark"] .signature-option-copy b,
+[data-theme="dark"] .signature-option-copy small,
+[data-theme="dark"] .weekly-tipo-toggle b,
+[data-theme="dark"] .weekly-tipo-toggle span,
+[data-theme="dark"] .company-option span,
+[data-theme="dark"] .wa-meta,
+[data-theme="dark"] .wa-meta b,
+[data-theme="dark"] .wa-id,
+[data-theme="dark"] .wa-check {
+  color: inherit !important;
+}
+
+[data-theme="dark"] .users-role-option small,
+[data-theme="dark"] .product-option small,
+[data-theme="dark"] .signature-option-copy small,
+[data-theme="dark"] .weekly-tipo-toggle span,
+[data-theme="dark"] .users-admin-editor .muted,
+[data-theme="dark"] .users-editor-step,
+[data-theme="dark"] .company-picker p {
+  color: var(--apple-secondary-label) !important;
+}
+
+[data-theme="dark"] .users-role-option.selected b,
+[data-theme="dark"] .product-option.selected b,
+[data-theme="dark"] .signature-option.selected .signature-option-copy b {
+  color: #e9f2ec !important;
+}
+
+[data-theme="dark"] .users-role-option.selected small,
+[data-theme="dark"] .product-option.selected small {
+  color: #b7cfc1 !important;
+}
+
+[data-theme="dark"] .wa-previa-card.alerta {
+  background: #2a1f14 !important;
+  border-color: #8a5a32 !important;
+  color: #f3d9c0 !important;
+}
+
+[data-theme="dark"] .wa-warn {
+  background: #3a2614 !important;
+  color: #ffd0a8 !important;
+}
+
+[data-theme="dark"] .users-dirty {
+  color: #f0c674 !important;
+}
+
+[data-theme="dark"] .modal-danger-icon {
+  background: #3a1c1a !important;
+  color: #ffb4ad !important;
+}
+
+[data-theme="dark"] .danger:hover,
+[data-theme="dark"] .remove-lote:hover {
+  background: #4a2220 !important;
+  color: #ffcdc7 !important;
+}
+
+[data-theme="dark"] .secondary:hover,
+[data-theme="dark"] .today-button:hover,
+[data-theme="dark"] .add-lote:hover,
+[data-theme="dark"] .nav-toggle:hover,
+[data-theme="dark"] .modal-close:hover {
+  background: #24352b !important;
+  color: #e9f2ec !important;
+}
+
+[data-theme="dark"] .section-number {
+  background: rgba(76, 201, 120, 0.18) !important;
+  color: #dff8e8 !important;
+}
+
+[data-theme="dark"] .account-avatar {
+  background: rgba(76, 201, 120, 0.2) !important;
+  color: #dff8e8 !important;
+}
+
+[data-theme="dark"] .folder-preview > img,
+[data-theme="dark"] .report-tag,
+[data-theme="dark"] .report-tag:hover {
+  background: var(--panel-bg) !important;
+}
+
+[data-theme="dark"] button.secondary,
+[data-theme="dark"] .secondary {
+  background: #1a2420 !important;
+  color: #d5eee0 !important;
+  border-color: var(--apple-separator) !important;
 }

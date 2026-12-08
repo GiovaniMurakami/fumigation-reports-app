@@ -2367,14 +2367,16 @@ body {
   align-items: start;
   border: 1px solid var(--apple-separator);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--control-bg);
+  color: var(--apple-label);
   padding: 12px;
   cursor: pointer;
 }
 
 .users-role-option.selected {
   border-color: rgba(20, 116, 60, 0.42);
-  background: #edf5e3;
+  background: var(--apple-fill);
+  box-shadow: inset 0 0 0 1px rgba(20, 116, 60, 0.1);
 }
 
 .users-role-option input {
@@ -2385,6 +2387,7 @@ body {
 .users-role-option b {
   display: block;
   font-size: 14px;
+  color: var(--apple-label);
 }
 
 .users-role-option small {
