@@ -10,6 +10,7 @@ frontend:
             exit 1
           fi
         - printf 'VITE_API_URL=%s\n' "$VITE_API_URL" > .env.production
+        - npm test
     build:
       commands:
         - npm run build

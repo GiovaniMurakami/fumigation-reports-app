@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test src/utils/*.test.js"
+    "test": "node --test src/utils/*.test.js",
+    "ci": "npm test && npm run build"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.1.1",
