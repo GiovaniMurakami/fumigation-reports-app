@@ -294,26 +294,15 @@
 
 /* ---------- Text on panels ---------- */
 [data-theme="dark"] .folder-copy b,
-[data-theme="dark"] .folder-copy small,
 [data-theme="dark"] .report-card h3,
-[data-theme="dark"] .report-card p,
-[data-theme="dark"] .report-card footer,
 [data-theme="dark"] .detail-card h2,
-[data-theme="dark"] .detail-card dt,
 [data-theme="dark"] .detail-card dd,
 [data-theme="dark"] .chip-editor-head h3,
-[data-theme="dark"] .chip-empty,
-[data-theme="dark"] .chip-list-panel p,
-[data-theme="dark"] .chip-list-panel .muted,
 [data-theme="dark"] .users-group-head h2,
+[data-theme="dark"] .users-list-copy h3,
 [data-theme="dark"] .users-list-item b,
-[data-theme="dark"] .users-list-item span,
-[data-theme="dark"] .users-list-item small,
-[data-theme="dark"] .users-admin-editor p,
 [data-theme="dark"] .signature-option-copy b,
-[data-theme="dark"] .signature-option-copy small,
-[data-theme="dark"] .empty b,
-[data-theme="dark"] .empty span {
+[data-theme="dark"] .empty b {
   color: var(--apple-label) !important;
 }
 
@@ -323,7 +312,8 @@
 [data-theme="dark"] .detail-card dt,
 [data-theme="dark"] .chip-empty,
 [data-theme="dark"] .chip-list-panel .muted,
-[data-theme="dark"] .users-list-item span,
+[data-theme="dark"] .chip-list-panel p,
+[data-theme="dark"] .users-list-copy p,
 [data-theme="dark"] .users-list-item small,
 [data-theme="dark"] .users-admin-editor p,
 [data-theme="dark"] .users-admin-editor .muted,
@@ -334,15 +324,54 @@
   color: var(--apple-secondary-label) !important;
 }
 
+/* Chips / pills — never leave light bg with light text */
+[data-theme="dark"] .user-meta span,
 [data-theme="dark"] .chip-item,
 [data-theme="dark"] .lot,
 [data-theme="dark"] .status-pill,
+[data-theme="dark"] .status-pill.active,
 [data-theme="dark"] .chip-editor-head span,
 [data-theme="dark"] .users-group-head span,
-[data-theme="dark"] .company-picker-head span {
-  background: rgba(76, 201, 120, 0.16) !important;
-  color: #c8f0d6 !important;
-  border-color: transparent !important;
+[data-theme="dark"] .company-picker-head span,
+[data-theme="dark"] .user-meta > span,
+[data-theme="dark"] .users-list-item .user-meta span {
+  background: #1c2a22 !important;
+  color: #d5eee0 !important;
+  border: 1px solid rgba(76, 201, 120, 0.22) !important;
+}
+
+[data-theme="dark"] .status-pill.active {
+  background: rgba(76, 201, 120, 0.22) !important;
+  color: #e7fff0 !important;
+}
+
+[data-theme="dark"] .chip-empty {
+  background: #121a15 !important;
+  border-color: var(--apple-separator) !important;
+  color: var(--apple-secondary-label) !important;
+}
+
+[data-theme="dark"] .chip-item b {
+  background: #24352b !important;
+  color: #d5eee0 !important;
+}
+
+[data-theme="dark"] .chip-item:hover {
+  background: #24352b !important;
+  border-color: rgba(76, 201, 120, 0.35) !important;
+  color: #e9f2ec !important;
+}
+
+[data-theme="dark"] .field-help {
+  background: #173024 !important;
+  border-color: rgba(76, 201, 120, 0.22) !important;
+  color: #c8efd5 !important;
+}
+
+[data-theme="dark"] .compact-signature-item,
+[data-theme="dark"] .signature-item img {
+  background: var(--control-bg) !important;
+  border-color: var(--apple-separator) !important;
 }
 
 [data-theme="dark"] .lot.alt {
