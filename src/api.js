@@ -157,7 +157,20 @@ export const api = {
   atualizar: (id, body) => request(`/relatorios/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }),
   excluir: (id) => request(`/relatorios/${encodeURIComponent(id)}`, { method: "DELETE" }),
   compartilhar: (id) => request(`/relatorios/${id}/compartilhar`, { method: "POST" }),
+  revogarCompartilhamento: (id) =>
+    request(`/relatorios/${encodeURIComponent(id)}/compartilhar`, { method: "DELETE" }),
+  compartilharPacoteSemanal: ({ weekKey, inicio = "", fim = "", tipoControle, relatorioIds }) =>
+    request("/relatorios/semanais/compartilhar", {
+      method: "POST",
+      body: JSON.stringify({ weekKey, inicio, fim, tipoControle, relatorioIds }),
+    }),
+  revogarPacoteSemanal: ({ weekKey, tipoControle }) =>
+    request("/relatorios/semanais/compartilhar", {
+      method: "DELETE",
+      body: JSON.stringify({ weekKey, tipoControle }),
+    }),
   publico: (token) => request(`/publico/relatorios/${encodeURIComponent(token)}`, {}, false),
+  publicoPacote: (token) => request(`/publico/pacotes/${encodeURIComponent(token)}`, {}, false),
   listarEstoqueDisponivel: ({ lote = "" } = {}) => {
     const params = new URLSearchParams();
     if (lote) params.set("lote", lote);

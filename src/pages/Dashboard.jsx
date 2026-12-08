@@ -398,84 +398,75 @@ export function Dashboard() {
       return next;
     });
   };
-  const gerarLinksSemanaTipo = async (semana, tipo) => {
+  const criarPacoteSemanaTipo = async (semana, tipo) => {
     const itens = Array.isArray(tipo.itens) ? tipo.itens.filter((item) => item?.id) : [];
     if (!itens.length) {
       throw new Error("Nenhum relatório para compartilhar neste tipo.");
     }
-    const compartilhados = [];
-    for (const item of itens) {
-      const data = await api.compartilhar(item.id);
-      compartilhados.push({
-        numeroOs: item.numeroOs || item.id,
-        url: data.url,
-      });
-    }
+    const data = await api.compartilharPacoteSemanal({
+      weekKey: semana.weekKey,
+      inicio: semana.inicio || "",
+      fim: semana.fim || "",
+      tipoControle: tipo.tipoControle,
+      relatorioIds: itens.map((item) => item.id),
+    });
     const periodo = weekRangeLabel(semana.inicio, semana.fim);
-    const cabecalho = [
+    const texto = [
       `${tipo.tipoControle || "Relatório de controle de pragas"} — Bio Safe Pest`,
       `Semana: ${periodo}`,
-      `Total: ${compartilhados.length} relatório${compartilhados.length !== 1 ? "s" : ""}`,
+      `Total: ${data.total || itens.length} relatório${(data.total || itens.length) !== 1 ? "s" : ""}`,
       "",
-      "Relatórios:",
+      `Pacote: ${data.url}`,
     ].join("\n");
-    const texto = [
-      cabecalho,
-      ...compartilhados.map((item, index) => `${index + 1}. ${item.numeroOs}\n${item.url}`),
-    ].join("\n\n");
-    const cabecalhoWa = [
+    const mensagemWa = [
       `*${tipo.tipoControle || "Relatório de controle de pragas"} — Bio Safe Pest*`,
       "",
       `*Semana:* ${periodo}`,
-      `*Total:* ${compartilhados.length} relatório${compartilhados.length !== 1 ? "s" : ""}`,
+      `*Total:* ${data.total || itens.length} relatório${(data.total || itens.length) !== 1 ? "s" : ""}`,
       "",
-      "*Relatórios:*",
+      `*Pacote completo:* ${data.url}`,
     ].join("\n");
-    const linhas = compartilhados.map(
-      (item, index) => `${index + 1}. ${item.numeroOs}\n${item.url}`,
-    );
-    let incluidos = linhas.length;
-    let mensagemWa = `${cabecalhoWa}\n${linhas.join("\n\n")}`;
-    let whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagemWa)}`;
-    while (incluidos > 1 && whatsappUrl.length > 1800) {
-      incluidos -= 1;
-      const restantes = compartilhados.length - incluidos;
-      mensagemWa = [
-        cabecalhoWa,
-        linhas.slice(0, incluidos).join("\n\n"),
-        "",
-        `_…e mais ${restantes} relatório${restantes !== 1 ? "s" : ""}_`,
-      ].join("\n");
-      whatsappUrl = `https://wa.me/?text=${encodeURIComponent(mensagemWa)}`;
-    }
-    return { compartilhados, texto, whatsappUrl };
+    return {
+      url: data.url,
+      total: data.total || itens.length,
+      texto,
+      whatsappUrl: `https://wa.me/?text=${encodeURIComponent(mensagemWa)}`,
+    };
   };
   const shareWeekTipo = async (semana, tipo, modo) => {
     const tipoKey = `${semana.weekKey}::${tipo.tipoControle}`;
-    setShareNotice("Gerando links compartilháveis…");
+    setShareNotice(
+      modo === "revoke" ? "Revogando pacote…" : "Gerando link do pacote…",
+    );
     setWhatsappPendingUrl("");
     setSharingTipoKey(tipoKey);
     try {
-      const { compartilhados, texto, whatsappUrl } = await gerarLinksSemanaTipo(semana, tipo);
-      const qtd = compartilhados.length;
-      const plural = qtd !== 1;
-      if (modo === "copy") {
-        await navigator.clipboard?.writeText(texto);
-        setShareNotice(`${qtd} link${plural ? "s" : ""} copiado${plural ? "s" : ""}.`);
+      if (modo === "revoke") {
+        await api.revogarPacoteSemanal({
+          weekKey: semana.weekKey,
+          tipoControle: tipo.tipoControle,
+        });
+        setShareNotice("Pacote revogado. O link público deixou de funcionar.");
         return;
       }
-      const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+      const pacote = await criarPacoteSemanaTipo(semana, tipo);
+      const qtd = pacote.total;
+      const plural = qtd !== 1;
+      if (modo === "copy") {
+        await navigator.clipboard?.writeText(pacote.texto);
+        setShareNotice(`Link do pacote (${qtd} relatório${plural ? "s" : ""}) copiado.`);
+        return;
+      }
+      const opened = window.open(pacote.whatsappUrl, "_blank", "noopener,noreferrer");
       if (!opened) {
-        setWhatsappPendingUrl(whatsappUrl);
-        setShareNotice(
-          `${qtd} link${plural ? "s" : ""} gerado${plural ? "s" : ""}. Clique para abrir o WhatsApp.`,
-        );
+        setWhatsappPendingUrl(pacote.whatsappUrl);
+        setShareNotice("Pacote pronto. Clique para abrir o WhatsApp.");
       } else {
-        setShareNotice(`${qtd} link${plural ? "s" : ""} gerado${plural ? "s" : ""} para WhatsApp.`);
+        setShareNotice(`Pacote com ${qtd} relatório${plural ? "s" : ""} enviado ao WhatsApp.`);
       }
     } catch (e) {
       setWhatsappPendingUrl("");
-      setShareNotice(e.message || "Não foi possível compartilhar os relatórios.");
+      setShareNotice(e.message || "Não foi possível compartilhar o pacote.");
     } finally {
       setSharingTipoKey("");
     }
@@ -808,8 +799,8 @@ export function Dashboard() {
                                           onClick={() => shareWeekTipo(semana, tipo, "copy")}
                                         >
                                           {sharingTipoKey === tipoKey
-                                            ? "Gerando links…"
-                                            : "Copiar links"}
+                                            ? "Gerando…"
+                                            : "Copiar link do pacote"}
                                         </button>
                                         <button
                                           className="whatsapp weekly-tipo-share"
@@ -818,8 +809,16 @@ export function Dashboard() {
                                           onClick={() => shareWeekTipo(semana, tipo, "whatsapp")}
                                         >
                                           {sharingTipoKey === tipoKey
-                                            ? "Gerando links…"
+                                            ? "Gerando…"
                                             : "WhatsApp"}
+                                        </button>
+                                        <button
+                                          className="secondary weekly-tipo-share"
+                                          type="button"
+                                          disabled={sharingTipoKey === tipoKey || !tipo.itens.length}
+                                          onClick={() => shareWeekTipo(semana, tipo, "revoke")}
+                                        >
+                                          Revogar
                                         </button>
                                       </div>
                                       <div className="weekly-tipo-tags">

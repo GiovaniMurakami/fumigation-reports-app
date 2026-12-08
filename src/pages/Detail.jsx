@@ -361,6 +361,8 @@ export function Detail({ shared = false }) {
     (shared ? api.publico(params.token) : api.buscar(params.id))
       .then((data) => {
         setItem(data);
+        if (!shared && data?.linkCompartilhamento) setShare(data.linkCompartilhamento);
+        else if (!shared) setShare("");
         setSelectedPhotoIndex(null);
         setPhotoOrientations({});
       })
@@ -415,7 +417,28 @@ export function Detail({ shared = false }) {
     try {
       const data = await api.compartilhar(item.id);
       setShare(data.url);
+      setItem((atual) => (
+        atual
+          ? { ...atual, compartilhamentoAtivo: true, linkCompartilhamento: data.url }
+          : atual
+      ));
       await navigator.clipboard?.writeText(data.url);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  async function revokeShare() {
+    try {
+      await api.revogarCompartilhamento(item.id);
+      setShare("");
+      setItem((atual) => (
+        atual
+          ? { ...atual, compartilhamentoAtivo: false, linkCompartilhamento: "" }
+          : atual
+      ));
+      toast("Link público revogado.", "ok");
+      setError("");
     } catch (e) {
       setError(e.message);
     }
@@ -425,14 +448,13 @@ export function Detail({ shared = false }) {
     try {
       const data = await api.compartilhar(item.id);
       setShare(data.url);
-      const lotes = item.lotes.map((lote) => `• ${lote}`).join("\n");
-      const fotos =
-        item.fotos.map((foto, index) => `${index + 1}. ${foto.url}`).join("\n") ||
-        "Sem fotos anexadas";
-      const periodo = [
-        item.dataInicio && `*Início:* ${formatDate(item.dataInicio)}`,
-        item.dataFim && `*Fim:* ${formatDate(item.dataFim)}`,
-      ].filter(Boolean);
+      setItem((atual) => (
+        atual
+          ? { ...atual, compartilhamentoAtivo: true, linkCompartilhamento: data.url }
+          : atual
+      ));
+      const lotes = (item.lotes || []).map((lote) => `• ${lote}`).join("\n")
+        || `• ${item.numeroOs || item.id}`;
       const mensagem = [
         `*${item.tipoControle || "Relatório de controle de pragas"} — Bio Safe Pest*`,
         "",
@@ -440,10 +462,6 @@ export function Detail({ shared = false }) {
         lotes,
         "",
         `*Data:* ${formatDate(item.dataTratamento)}`,
-        ...periodo.flatMap((line) => ["", line]),
-        "",
-        "*Fotos:*",
-        fotos,
         "",
         `*Relatório completo:* ${data.url}`,
       ].join("\n");
@@ -779,6 +797,11 @@ export function Detail({ shared = false }) {
                 <button className="whatsapp" onClick={shareWhatsApp}>
                   Compartilhar no WhatsApp
                 </button>
+                {(share || item.compartilhamentoAtivo) && (
+                  <button className="secondary" onClick={revokeShare} type="button">
+                    Revogar link
+                  </button>
+                )}
               </>
             )}
           </div>

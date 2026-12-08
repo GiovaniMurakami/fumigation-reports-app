@@ -3,11 +3,14 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { consumeSessionReason } from "../auth/session";
 import { useAuth } from "../auth/AuthContext";
+import { AppleIcon } from "../components/AppleIcon";
 import { Brand } from "../components/Brand";
 import { Field } from "../components/Field";
+import { useTheme } from "../theme/ThemeContext";
 
 export function Login() {
   const { auth, login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState("login");
@@ -50,6 +53,15 @@ export function Login() {
   }
   return (
     <div className="auth-page">
+      <button
+        className="link theme-toggle auth-theme-toggle"
+        type="button"
+        aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
+        title={theme === "dark" ? "Modo claro" : "Modo escuro"}
+        onClick={() => toggleTheme()}
+      >
+        <AppleIcon name={theme === "dark" ? "sun" : "moon"} size={18} />
+      </button>
       <section className="auth-copy">
         <Brand />
         <p className="eyebrow">EVIDÊNCIA. CONTROLE. CONFIANÇA.</p>

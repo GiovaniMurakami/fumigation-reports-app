@@ -7,60 +7,65 @@ import { Detail } from "./pages/Detail";
 import { EmpresasAdmin } from "./pages/EmpresasAdmin";
 import { Login } from "./pages/Login";
 import { NewReport } from "./pages/NewReport";
+import { PacotePublico } from "./pages/PacotePublico";
 import { UsersAdmin } from "./pages/UsersAdmin";
+import { ThemeProvider } from "./theme/ThemeContext";
 
 export function App() {
   return (
-    <AuthProvider>
-      <ToastProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/compartilhado/:token" element={<Detail shared />} />
-            <Route
-              path="/"
-              element={(
-                <Guard>
-                  <Dashboard />
-                </Guard>
-              )}
-            />
-            <Route
-              path="/novo"
-              element={(
-                <WriteGuard>
-                  <NewReport />
-                </WriteGuard>
-              )}
-            />
-            <Route
-              path="/empresas"
-              element={(
-                <AdminGuard>
-                  <EmpresasAdmin />
-                </AdminGuard>
-              )}
-            />
-            <Route
-              path="/usuarios"
-              element={(
-                <AdminGuard>
-                  <UsersAdmin />
-                </AdminGuard>
-              )}
-            />
-            <Route
-              path="/relatorios/:id"
-              element={(
-                <Guard>
-                  <Detail />
-                </Guard>
-              )}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </ToastProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/compartilhado/:token" element={<Detail shared />} />
+              <Route path="/pacote/:token" element={<PacotePublico />} />
+              <Route
+                path="/"
+                element={(
+                  <Guard>
+                    <Dashboard />
+                  </Guard>
+                )}
+              />
+              <Route
+                path="/novo"
+                element={(
+                  <WriteGuard>
+                    <NewReport />
+                  </WriteGuard>
+                )}
+              />
+              <Route
+                path="/empresas"
+                element={(
+                  <AdminGuard>
+                    <EmpresasAdmin />
+                  </AdminGuard>
+                )}
+              />
+              <Route
+                path="/usuarios"
+                element={(
+                  <AdminGuard>
+                    <UsersAdmin />
+                  </AdminGuard>
+                )}
+              />
+              <Route
+                path="/relatorios/:id"
+                element={(
+                  <Guard>
+                    <Detail />
+                  </Guard>
+                )}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </ToastProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
