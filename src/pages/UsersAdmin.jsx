@@ -314,6 +314,7 @@ export function UsersAdmin() {
             <label className="field users-search">
               <span>Buscar</span>
               <input
+                type="search"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Nome, e-mail ou permissão"

@@ -1140,10 +1140,16 @@ body {
 .admin-search input {
   width: 100%;
   min-height: 42px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--control-bg);
+  color: var(--control-text);
   padding: 0 12px;
+}
+
+.admin-search input::placeholder {
+  color: var(--control-placeholder);
+  opacity: 1;
 }
 .admin-stack-solo {
   max-width: 860px;
