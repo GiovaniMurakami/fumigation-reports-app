@@ -228,10 +228,18 @@ export function UsersAdmin() {
     }
   }
 
-  async function recusar() {
-    if (!selectedUser || selectedUser.status === "ativo") return;
+  async function excluirUsuarioSelecionado() {
+    if (!selectedUser) return;
+    if (selectedUser.id === auth?.usuario?.id) {
+      setError("Você não pode excluir o próprio usuário.");
+      return;
+    }
+
+    const pendente = selectedUser.status !== "ativo";
     const confirmar = window.confirm(
-      `Recusar o cadastro de ${selectedUser.nome}? O usuário será excluído e precisará se cadastrar de novo.`,
+      pendente
+        ? `Recusar o cadastro de ${selectedUser.nome}? O usuário será excluído e precisará se cadastrar de novo.`
+        : `Excluir o usuário ${selectedUser.nome} (${selectedUser.email})? Essa ação remove o acesso imediatamente.`,
     );
     if (!confirmar) return;
 
@@ -239,11 +247,11 @@ export function UsersAdmin() {
     setError("");
     setSuccess("");
     try {
-      await api.excluirUsuario(selectedUser.id);
+      const data = await api.excluirUsuario(selectedUser.id);
       setSelectedId("");
       setDraft(null);
       await load();
-      setSuccess("Cadastro recusado e usuário excluído.");
+      setSuccess(data.mensagem || (pendente ? "Cadastro recusado e usuário excluído." : "Usuário excluído."));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -480,14 +488,18 @@ export function UsersAdmin() {
 
                 <div className="users-editor-actions">
                   {dirty && <span className="users-dirty">Alterações não salvas</span>}
-                  {selectedUser.status !== "ativo" && (
+                  {selectedUser.id !== auth?.usuario?.id && (
                     <button
                       className="danger"
                       type="button"
                       disabled={saving || refusing}
-                      onClick={recusar}
+                      onClick={excluirUsuarioSelecionado}
                     >
-                      {refusing ? "Recusando…" : "Recusar e excluir"}
+                      {refusing
+                        ? "Excluindo…"
+                        : selectedUser.status === "ativo"
+                          ? "Excluir usuário"
+                          : "Recusar e excluir"}
                     </button>
                   )}
                   <button

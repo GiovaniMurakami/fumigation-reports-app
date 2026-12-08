@@ -705,7 +705,7 @@ export function Detail({ shared = false }) {
     setError("");
     try {
       await api.excluir(item.id);
-      toast("Relatório excluído.", "ok");
+      toast("Relatório em exclusão. Remoção definitiva em 7 dias.", "ok");
       navigate("/");
     } catch (e) {
       setError(e.message);
@@ -1480,8 +1480,8 @@ export function Detail({ shared = false }) {
             </div>
             <h2>Excluir relatório?</h2>
             <p>
-              Esta ação remove o relatório {item.numeroOs || item.id} permanentemente.
-              As fotos enviadas para o armazenamento não serão apagadas automaticamente.
+              O relatório {item.numeroOs || item.id} sai da listagem agora e fica 7 dias em standby
+              antes da exclusão definitiva. Links de compartilhamento são desativados.
             </p>
             <div className="modal-actions">
               <button className="secondary" onClick={() => setDeleteOpen(false)} type="button" disabled={deleting}>

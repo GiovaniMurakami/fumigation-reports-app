@@ -16,6 +16,7 @@ export function Login() {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({ nome: "", email: "", senha: "" });
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
 
   const sessionHint = useMemo(() => {
@@ -32,13 +33,17 @@ export function Login() {
     e.preventDefault();
     setBusy(true);
     setError("");
+    setSuccess("");
     try {
       if (mode === "cadastro") {
         const data = await api.cadastro(form);
         setMode("login");
-        setError(
+        setSuccess(
           data.mensagem || "Cadastro recebido. Aguarde validação do admin.",
         );
+      } else if (mode === "esqueci") {
+        const data = await api.esqueciSenha({ email: form.email });
+        setSuccess(data.mensagem || "Se o e-mail existir, enviaremos o link.");
       } else {
         const data = await api.login(form);
         login(data);
@@ -79,11 +84,11 @@ export function Login() {
       <section className="auth-card">
         <div className="tabs" role="tablist" aria-label="Tipo de acesso">
           <button
-            className={mode === "login" ? "active" : ""}
+            className={mode === "login" || mode === "esqueci" ? "active" : ""}
             type="button"
             role="tab"
-            aria-selected={mode === "login"}
-            onClick={() => setMode("login")}
+            aria-selected={mode === "login" || mode === "esqueci"}
+            onClick={() => { setMode("login"); setError(""); setSuccess(""); }}
           >
             Entrar
           </button>
@@ -92,16 +97,24 @@ export function Login() {
             type="button"
             role="tab"
             aria-selected={mode === "cadastro"}
-            onClick={() => setMode("cadastro")}
+            onClick={() => { setMode("cadastro"); setError(""); setSuccess(""); }}
           >
             Criar conta
           </button>
         </div>
-        <h2>{mode === "login" ? "Bem-vindo de volta" : "Solicitar acesso"}</h2>
+        <h2>
+          {mode === "login"
+            ? "Bem-vindo de volta"
+            : mode === "esqueci"
+              ? "Esqueci a senha"
+              : "Solicitar acesso"}
+        </h2>
         <p className="auth-card-lead">
           {mode === "login"
             ? "Acesse seus relatórios e lotes."
-            : "Um admin irá validar a empresa e as permissões."}
+            : mode === "esqueci"
+              ? "Informe o e-mail da conta para receber o link de redefinição."
+              : "Um admin irá validar a empresa e as permissões."}
         </p>
         {sessionHint ? <p className="aviso-sessao">{sessionHint}</p> : null}
         <form onSubmit={submit}>
@@ -122,36 +135,51 @@ export function Login() {
             required
             autoComplete="email"
           />
-          <Field
-            label="Senha"
-            type="password"
-            minLength="8"
-            value={form.senha}
-            onChange={(senha) => setForm({ ...form, senha })}
-            required
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-          />
-          {error && (
-            <div
-              className={
-                error.includes("admin") ||
-                error.includes("criado") ||
-                error.includes("recebido")
-                  ? "success"
-                  : "error"
-              }
-            >
-              {error}
-            </div>
+          {mode !== "esqueci" && (
+            <Field
+              label="Senha"
+              type="password"
+              minLength="8"
+              value={form.senha}
+              onChange={(senha) => setForm({ ...form, senha })}
+              required
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+            />
           )}
+          {error && <div className="error">{error}</div>}
+          {success && <div className="success">{success}</div>}
           <button className="primary full" disabled={busy}>
             {busy
               ? "Aguarde…"
               : mode === "login"
                 ? "Entrar na plataforma"
-                : "Solicitar acesso"}
+                : mode === "esqueci"
+                  ? "Enviar link"
+                  : "Solicitar acesso"}
           </button>
         </form>
+        {mode === "login" && (
+          <p className="auth-card-lead" style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => { setMode("esqueci"); setError(""); setSuccess(""); }}
+            >
+              Esqueci a senha
+            </button>
+          </p>
+        )}
+        {mode === "esqueci" && (
+          <p className="auth-card-lead" style={{ marginTop: 14 }}>
+            <button
+              type="button"
+              className="link"
+              onClick={() => { setMode("login"); setError(""); setSuccess(""); }}
+            >
+              ← Voltar ao login
+            </button>
+          </p>
+        )}
       </section>
     </div>
   );

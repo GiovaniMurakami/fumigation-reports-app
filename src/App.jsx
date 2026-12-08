@@ -8,6 +8,7 @@ import { EmpresasAdmin } from "./pages/EmpresasAdmin";
 import { Login } from "./pages/Login";
 import { NewReport } from "./pages/NewReport";
 import { PacotePublico } from "./pages/PacotePublico";
+import { RedefinirSenha } from "./pages/RedefinirSenha";
 import { UsersAdmin } from "./pages/UsersAdmin";
 import { ThemeProvider } from "./theme/ThemeContext";
 
@@ -19,6 +20,7 @@ export function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/redefinir-senha" element={<RedefinirSenha />} />
               <Route path="/compartilhado/:token" element={<Detail shared />} />
               <Route path="/pacote/:token" element={<PacotePublico />} />
               <Route
