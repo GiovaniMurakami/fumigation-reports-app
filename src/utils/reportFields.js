@@ -8,7 +8,7 @@ export const rodentStatusHelp = [
 
 export const repeatableTrapSections = new Set([
   "Armadilhas luminosas ",
-  "Armadilhas feromônio - Coleópterus",
+  "Armadilhas feromônio - Coleópteros",
   "Armadilhas feromônio - Lepdópteros",
   "Armadilhas feromônio - Lepidópteros",
 ]);

@@ -25,10 +25,11 @@ import {
   relatorioEstaAerado,
 } from "../utils/reportAccess";
 
-const normalizeControlName = (value) =>
-  value === "Arm. Feromônio - Epdópterus"
-    ? "Arm. Feromônio - Lepidópteros"
-    : value;
+const normalizeControlName = (value) => {
+  if (value === "Arm. Feromônio - Epdópterus") return "Arm. Feromônio - Lepidópteros";
+  if (value === "Arm. Feromônio - Coleopterus") return "Arm. Feromônio - Coleópteros";
+  return value;
+};
 
 const reportUsesLots = (item) =>
   item.tipoControle === "Fumigação" || item.tipoControle === "Carregamento";

@@ -71,7 +71,7 @@ export const formCatalog = {
         "Retirada de ninhos",
         "Isca roedores - Ratol / GS",
         "Armadilhas luminósas",
-        "Arm. Feromônio - Coleopterus",
+        "Arm. Feromônio - Coleópteros",
         "Arm. Feromônio - Lepidópteros",
         "Pulverização Manual",
         "Aplicação de Mata-mato",
@@ -124,7 +124,7 @@ export const formCatalog = {
     "Retirada de ninhos",
     "Isca roedores - Ratol / GS",
     "Armadilhas luminósas",
-    "Arm. Feromônio - Coleopterus",
+    "Arm. Feromônio - Coleópteros",
     "Arm. Feromônio - Lepidópteros",
     "Pulverização Manual",
     "Aplicação de Mata-mato",
@@ -140,7 +140,8 @@ export const formCatalog = {
     "Retirada de ninhos": "Captura de ninhos",
     "Isca roedores - Ratol / GS": "Isca roedores - Ratol / GS",
     "Armadilhas luminósas": "Armadilhas luminosas ",
-    "Arm. Feromônio - Coleopterus": "Armadilhas feromônio - Coleópterus",
+    "Arm. Feromônio - Coleopterus": "Armadilhas feromônio - Coleópteros",
+    "Arm. Feromônio - Coleópteros": "Armadilhas feromônio - Coleópteros",
     "Arm. Feromônio - Epdópterus": "Armadilhas feromônio - Lepidópteros",
     "Arm. Feromônio - Lepidópteros": "Armadilhas feromônio - Lepidópteros",
     "Pulverização Manual": "Pulverização - Manual",
@@ -2263,9 +2264,9 @@ export const formCatalog = {
         ]
       }
     ],
-    "Armadilhas feromônio - Coleópterus": [
+    "Armadilhas feromônio - Coleópteros": [
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 1",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2283,7 +2284,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 1",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2301,7 +2302,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 2",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2319,7 +2320,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 2",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2337,7 +2338,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 3",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2355,7 +2356,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 3",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2373,7 +2374,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 4",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2391,7 +2392,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 4",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2409,7 +2410,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 5",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2427,7 +2428,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 5",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2445,7 +2446,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 6",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2463,7 +2464,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 6",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2481,7 +2482,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 7",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2499,7 +2500,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 7",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2517,7 +2518,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 8",
         "row": "Lasioderma serricorne",
         "description": null,
@@ -2534,7 +2535,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": "Isca 8",
         "row": "Phaleria Cadaverina",
         "description": null,
@@ -2551,7 +2552,7 @@ export const formCatalog = {
         ]
       },
       {
-        "section": "Armadilhas feromônio - Coleópterus",
+        "section": "Armadilhas feromônio - Coleópteros",
         "label": null,
         "row": null,
         "description": null,

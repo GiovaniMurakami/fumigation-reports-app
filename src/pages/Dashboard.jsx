@@ -20,10 +20,11 @@ const OVERVIEW_LIMIT = 40;
 const DAILY_LIMIT = 100;
 const CARREGAMENTO = "Carregamento";
 
-const normalizeControlName = (value) =>
-  value === "Arm. Feromônio - Epdópterus"
-    ? "Arm. Feromônio - Lepidópteros"
-    : value;
+const normalizeControlName = (value) => {
+  if (value === "Arm. Feromônio - Epdópterus") return "Arm. Feromônio - Lepidópteros";
+  if (value === "Arm. Feromônio - Coleopterus") return "Arm. Feromônio - Coleópteros";
+  return value;
+};
 
 const dateTime = (value) => {
   const time = new Date(value).getTime();
