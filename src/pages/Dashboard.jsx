@@ -260,6 +260,7 @@ export function Dashboard() {
   const [viewMode, setViewMode] = useState("folders");
   const [latestItems, setLatestItems] = useState([]);
   const [semanas, setSemanas] = useState([]);
+  const [dias, setDias] = useState([]);
   const [expandedWeeks, setExpandedWeeks] = useState(() => new Set());
   const [expandedWeekTipos, setExpandedWeekTipos] = useState(() => new Set());
   const [expandedDays, setExpandedDays] = useState(() => new Set());
@@ -381,6 +382,31 @@ export function Dashboard() {
       setLoading(false);
     }
   };
+  const loadDays = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
+    setLoading(true);
+    try {
+      const response = await api.listarDiarios({
+        lote,
+        dataOs: dataOsFiltro,
+        tipoControle: CARREGAMENTO,
+      });
+      const nextDias = Array.isArray(response.dias) ? response.dias : [];
+      setDias(nextDias);
+      setExpandedDays(new Set(nextDias.slice(0, 1).map((dia) => dia.dayKey || dia.weekKey)));
+      setSelectedClientesByDay({});
+      const total = Number(response.total) || nextDias.reduce((sum, dia) => sum + (Number(dia.total) || 0), 0);
+      setPagination({
+        pagina: 1,
+        limite: total || DAILY_LIMIT,
+        total,
+        totalPaginas: 1,
+        temProximaPagina: false,
+        temPaginaAnterior: false,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
   const loadWeeks = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
     setLoading(true);
     try {
@@ -409,6 +435,10 @@ export function Dashboard() {
   useRefetchOnFocus(() => {
     if (viewMode === "weeks") {
       void loadWeeks(appliedQuery, appliedDataOs);
+      return;
+    }
+    if (viewMode === "days") {
+      void loadDays(appliedQuery, appliedDataOs);
       return;
     }
     if (selectedControl) {
@@ -596,7 +626,7 @@ export function Dashboard() {
   };
   const shareCarregamentosDia = async (grupo, clientesSelecionados, acao) => {
     const shareKey = `${grupo.weekKey}::sel`;
-    const clientes = consolidateDailyClientes(grupo.reports)
+    const clientes = (grupo.clientes || consolidateDailyClientes(grupo.reports || []))
       .filter((bucket) => clientesSelecionados.includes(bucket.chave));
     const itens = clientes.flatMap((bucket) => bucket.itens);
     const unicos = [...new Set(clientesSelecionados)].sort((a, b) => a.localeCompare(b, "pt-BR"));
@@ -654,7 +684,7 @@ export function Dashboard() {
       loadWeeks(appliedQuery, appliedDataOs);
       return;
     }
-    load(appliedQuery, 1, appliedDataOs, CARREGAMENTO, DAILY_LIMIT);
+    loadDays(appliedQuery, appliedDataOs);
   };
   const coverByTipo = coversFromReports(items);
   const controlFolders = filtrarPastasPorTipos(
@@ -665,7 +695,31 @@ export function Dashboard() {
     auth?.usuario?.tiposControle,
   );
   const sortedItems = sortRecent(items);
-  const dailyGroups = [...buildDailyGroups(items).values()];
+  const dailyGroups = dias.length
+    ? dias.map((dia) => ({
+      key: dia.dayKey || dia.weekKey,
+      weekKey: dia.weekKey || `dia:${dia.dayKey}`,
+      label: dia.label,
+      inicio: dia.inicio || "",
+      fim: dia.fim || "",
+      reports: (dia.clientes || []).flatMap((cliente) =>
+        (cliente.itens || []).map((item) => ({
+          ...item,
+          cliente: cliente.cliente,
+          tipoControle: CARREGAMENTO,
+        })),
+      ),
+      clientes: (dia.clientes || []).map((cliente) => ({
+        chave: cliente.cliente,
+        label: cliente.cliente,
+        total: cliente.total,
+        itens: cliente.itens || [],
+      })),
+    }))
+    : [...buildDailyGroups(items).values()].map((grupo) => ({
+      ...grupo,
+      clientes: consolidateDailyClientes(grupo.reports),
+    }));
   const isDailyView = viewMode === "days" && !selectedControl;
   const isWeeklyView = viewMode === "weeks" && !selectedControl;
   const userEmpresas = [
@@ -722,7 +776,7 @@ export function Dashboard() {
             loadWeeks(nextQuery, nextDataOs);
             return;
           }
-          load(nextQuery, 1, nextDataOs, CARREGAMENTO, DAILY_LIMIT);
+          loadDays(nextQuery, nextDataOs);
         }}
       >
         <label className="filter-field filter-field-search">
@@ -826,9 +880,11 @@ export function Dashboard() {
         )
       ) : (isWeeklyView
         ? semanas.length === 0
-        : !selectedControl && !isDailyView
-          ? controlFolders.length === 0 && !pagination.total && !latestItems.length
-          : items.length === 0) ? (
+        : isDailyView
+          ? dailyGroups.length === 0
+          : !selectedControl
+            ? controlFolders.length === 0 && !pagination.total && !latestItems.length
+            : items.length === 0) ? (
         <div className="empty">
           <b>{isDailyView ? "Nenhum carregamento encontrado" : "Nenhum relatório encontrado"}</b>
           <span>
@@ -894,7 +950,7 @@ export function Dashboard() {
                 <p className="muted">Nenhum carregamento encontrado neste filtro.</p>
               ) : dailyGroups.map((group) => {
                 const expanded = expandedDays.has(group.key);
-                const clientes = consolidateDailyClientes(group.reports);
+                const clientes = group.clientes || consolidateDailyClientes(group.reports || []);
                 const selecionados = selectedSetForDay(group.key);
                 const todosMarcados = clientes.length > 0
                   && clientes.every((bucket) => selecionados.has(bucket.chave));
@@ -1151,7 +1207,7 @@ export function Dashboard() {
               </div>
             </>
           )}
-          {(selectedControl || isDailyView) && pagination.totalPaginas > 1 && (
+          {selectedControl && pagination.totalPaginas > 1 && (
             <nav className="pagination" aria-label="Paginação de relatórios">
               <button
                 className="secondary pagination-button"
