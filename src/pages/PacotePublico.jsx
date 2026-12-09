@@ -51,7 +51,7 @@ export function PacotePublico() {
       <div className="page-head">
         <div>
           <p className="eyebrow">PACOTE COMPARTILHADO</p>
-          <h1>{pacote?.tipoControle || "Relatórios da semana"}</h1>
+          <h1>{pacote?.titulo || pacote?.tipoControle || "Relatórios compartilhados"}</h1>
           <p>
             {pacote
               ? `${weekRangeLabel(pacote.inicio, pacote.fim)} · ${pacote.total} relatório${pacote.total !== 1 ? "s" : ""}`

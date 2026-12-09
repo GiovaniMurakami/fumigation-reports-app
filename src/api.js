@@ -161,15 +161,15 @@ export const api = {
   compartilhar: (id) => request(`/relatorios/${id}/compartilhar`, { method: "POST" }),
   revogarCompartilhamento: (id) =>
     request(`/relatorios/${encodeURIComponent(id)}/compartilhar`, { method: "DELETE" }),
-  compartilharPacoteSemanal: ({ weekKey, inicio = "", fim = "", tipoControle, relatorioIds }) =>
+  compartilharPacoteSemanal: ({ weekKey, inicio = "", fim = "", tipoControle = "", cliente = "", relatorioIds }) =>
     request("/relatorios/semanais/compartilhar", {
       method: "POST",
-      body: JSON.stringify({ weekKey, inicio, fim, tipoControle, relatorioIds }),
+      body: JSON.stringify({ weekKey, inicio, fim, tipoControle, cliente, relatorioIds }),
     }),
-  revogarPacoteSemanal: ({ weekKey, tipoControle }) =>
+  revogarPacoteSemanal: ({ weekKey, tipoControle = "", cliente = "" }) =>
     request("/relatorios/semanais/compartilhar", {
       method: "DELETE",
-      body: JSON.stringify({ weekKey, tipoControle }),
+      body: JSON.stringify({ weekKey, tipoControle, cliente }),
     }),
   publico: (token) => request(`/publico/relatorios/${encodeURIComponent(token)}`, {}, false),
   publicoPacote: (token) => request(`/publico/pacotes/${encodeURIComponent(token)}`, {}, false),

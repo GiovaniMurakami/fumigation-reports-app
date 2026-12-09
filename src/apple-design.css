@@ -891,6 +891,27 @@ body {
   font-weight: 700;
 }
 
+.daily-share-section {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.daily-share-section + .daily-share-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--apple-separator);
+}
+
+.daily-share-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--apple-secondary-label);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 .daily-report-tags {
   display: flex;
   flex-wrap: wrap;
