@@ -384,6 +384,16 @@ export function Dashboard() {
   };
   const loadDays = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
     setLoading(true);
+    setDias([]);
+    setSelectedClientesByDay({});
+    setPagination((current) => ({
+      ...current,
+      pagina: 1,
+      total: 0,
+      totalPaginas: 1,
+      temProximaPagina: false,
+      temPaginaAnterior: false,
+    }));
     try {
       const response = await api.listarDiarios({
         lote,
@@ -393,7 +403,6 @@ export function Dashboard() {
       const nextDias = Array.isArray(response.dias) ? response.dias : [];
       setDias(nextDias);
       setExpandedDays(new Set(nextDias.slice(0, 1).map((dia) => dia.dayKey || dia.weekKey)));
-      setSelectedClientesByDay({});
       const total = Number(response.total) || nextDias.reduce((sum, dia) => sum + (Number(dia.total) || 0), 0);
       setPagination({
         pagina: 1,
@@ -409,6 +418,15 @@ export function Dashboard() {
   };
   const loadWeeks = async (lote = appliedQuery, dataOsFiltro = appliedDataOs) => {
     setLoading(true);
+    setSemanas([]);
+    setPagination((current) => ({
+      ...current,
+      pagina: 1,
+      total: 0,
+      totalPaginas: 1,
+      temProximaPagina: false,
+      temPaginaAnterior: false,
+    }));
     try {
       const response = await api.listarSemanais({ lote, dataOs: dataOsFiltro });
       const nextSemanas = Array.isArray(response.semanas) ? response.semanas : [];
@@ -695,33 +713,29 @@ export function Dashboard() {
     auth?.usuario?.tiposControle,
   );
   const sortedItems = sortRecent(items);
-  const dailyGroups = dias.length
-    ? dias.map((dia) => ({
-      key: dia.dayKey || dia.weekKey,
-      weekKey: dia.weekKey || `dia:${dia.dayKey}`,
-      label: dia.label,
-      inicio: dia.inicio || "",
-      fim: dia.fim || "",
-      reports: (dia.clientes || []).flatMap((cliente) =>
-        (cliente.itens || []).map((item) => ({
-          ...item,
-          cliente: cliente.cliente,
-          tipoControle: CARREGAMENTO,
-        })),
-      ),
-      clientes: (dia.clientes || []).map((cliente) => ({
-        chave: cliente.cliente,
-        label: cliente.cliente,
-        total: cliente.total,
-        itens: cliente.itens || [],
-      })),
-    }))
-    : [...buildDailyGroups(items).values()].map((grupo) => ({
-      ...grupo,
-      clientes: consolidateDailyClientes(grupo.reports),
-    }));
   const isDailyView = viewMode === "days" && !selectedControl;
   const isWeeklyView = viewMode === "weeks" && !selectedControl;
+  // Só usa o agregado da API — sem fallback em `items` da visão anterior (evita total/clientes errados no loading).
+  const dailyGroups = dias.map((dia) => ({
+    key: dia.dayKey || dia.weekKey,
+    weekKey: dia.weekKey || `dia:${dia.dayKey}`,
+    label: dia.label,
+    inicio: dia.inicio || "",
+    fim: dia.fim || "",
+    reports: (dia.clientes || []).flatMap((cliente) =>
+      (cliente.itens || []).map((item) => ({
+        ...item,
+        cliente: cliente.cliente,
+        tipoControle: CARREGAMENTO,
+      })),
+    ),
+    clientes: (dia.clientes || []).map((cliente) => ({
+      chave: cliente.cliente,
+      label: cliente.cliente,
+      total: cliente.total,
+      itens: cliente.itens || [],
+    })),
+  }));
   const userEmpresas = [
     ...new Set([
       ...(Array.isArray(auth?.usuario?.empresas) ? auth.usuario.empresas : []),
@@ -858,7 +872,9 @@ export function Dashboard() {
           )}
         </div>
         <span>
-          {pagination.total} registro{pagination.total !== 1 && "s"}
+          {loading
+            ? "carregando…"
+            : `${pagination.total} registro${pagination.total !== 1 ? "s" : ""}`}
         </span>
       </div>
       {loading ? (
