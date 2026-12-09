@@ -18,6 +18,7 @@ import { filtrarPastasPorTipos } from "../utils/reportAccess";
 const PAGE_SIZE = 20;
 const OVERVIEW_LIMIT = 40;
 const DAILY_LIMIT = 100;
+const CARREGAMENTO = "Carregamento";
 
 const normalizeControlName = (value) =>
   value === "Arm. Feromônio - Epdópterus"
@@ -77,12 +78,20 @@ const dayKeySp = (value) => {
 
 const clienteLabel = (item) => String(item?.cliente || "").trim() || "Sem cliente";
 
-const consolidateDailyBuckets = (reports, mode) => {
+const isCarregamento = (item) => String(item?.tipoControle || "").trim() === CARREGAMENTO;
+
+const slugCliente = (valor) =>
+  String(valor || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "cliente";
+
+const consolidateDailyClientes = (reports) => {
   const mapa = new Map();
   for (const report of reports) {
-    const chave = mode === "cliente"
-      ? clienteLabel(report)
-      : normalizeControlName(report.tipoControle || "Relatório de controle");
+    const chave = clienteLabel(report);
     const atual = mapa.get(chave) || {
       chave,
       label: chave,
@@ -100,11 +109,11 @@ const consolidateDailyBuckets = (reports, mode) => {
       ...bucket,
       itens: sortRecent(bucket.itens),
     }))
-    .sort((a, b) => b.total - a.total || a.label.localeCompare(b.label, "pt-BR"));
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
 };
 
 const buildDailyGroups = (reports) =>
-  sortRecent(reports).reduce((groups, report) => {
+  sortRecent(reports.filter(isCarregamento)).reduce((groups, report) => {
     const key = dayKeySp(report.dataTratamento);
     const label = dayLabel(report.dataTratamento);
     const current = groups.get(key) || {
@@ -254,7 +263,7 @@ export function Dashboard() {
   const [expandedWeeks, setExpandedWeeks] = useState(() => new Set());
   const [expandedWeekTipos, setExpandedWeekTipos] = useState(() => new Set());
   const [expandedDays, setExpandedDays] = useState(() => new Set());
-  const [expandedDailyBuckets, setExpandedDailyBuckets] = useState(() => new Set());
+  const [selectedClientesByDay, setSelectedClientesByDay] = useState(() => ({}));
   const [sharingTipoKey, setSharingTipoKey] = useState("");
   const [shareNotice, setShareNotice] = useState("");
   const [whatsappPendingUrl, setWhatsappPendingUrl] = useState("");
@@ -526,78 +535,95 @@ export function Dashboard() {
       return next;
     });
   };
-  const toggleDailyBucket = (bucketKey) => {
-    setExpandedDailyBuckets((current) => {
-      const next = new Set(current);
-      if (next.has(bucketKey)) next.delete(bucketKey);
-      else next.add(bucketKey);
-      return next;
+  const selectedSetForDay = (dayKey) => new Set(selectedClientesByDay[dayKey] || []);
+  const toggleClienteDia = (dayKey, cliente) => {
+    setSelectedClientesByDay((current) => {
+      const next = new Set(current[dayKey] || []);
+      if (next.has(cliente)) next.delete(cliente);
+      else next.add(cliente);
+      return { ...current, [dayKey]: [...next] };
     });
   };
-  const criarPacoteDia = async (grupo, bucket, mode) => {
-    const itens = Array.isArray(bucket.itens) ? bucket.itens.filter((item) => item?.id) : [];
-    if (!itens.length) {
-      throw new Error("Nenhum relatório para compartilhar neste grupo.");
+  const setClientesDia = (dayKey, clientes) => {
+    setSelectedClientesByDay((current) => ({ ...current, [dayKey]: [...clientes] }));
+  };
+  const criarPacoteCarregamentosDia = async (grupo, clientesSelecionados, itens) => {
+    const lista = itens.filter((item) => item?.id);
+    if (!lista.length) {
+      throw new Error("Selecione ao menos um cliente com carregamento.");
     }
-    const tipoControle = mode === "tipo" ? bucket.chave : "";
-    const cliente = mode === "cliente" ? bucket.chave : "";
+    const unicos = [...new Set(clientesSelecionados)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const weekKey = unicos.length === 1
+      ? grupo.weekKey
+      : `${grupo.weekKey}:sel:${unicos.map(slugCliente).join("+")}`;
+    const cliente = unicos.length === 1 ? unicos[0] : "";
     const data = await api.compartilharPacoteSemanal({
-      weekKey: grupo.weekKey,
+      weekKey,
       inicio: grupo.inicio || "",
       fim: grupo.fim || "",
-      tipoControle,
+      tipoControle: CARREGAMENTO,
       cliente,
-      relatorioIds: itens.map((item) => item.id),
+      relatorioIds: lista.map((item) => item.id),
     });
-    const titulo = mode === "cliente"
-      ? `Cliente: ${bucket.label}`
-      : (bucket.label || "Relatório de controle de pragas");
+    const titulo = unicos.length === 1
+      ? `Carregamento — ${unicos[0]}`
+      : `Carregamento — ${unicos.length} clientes`;
     const periodo = grupo.label;
     const texto = [
       `${titulo} — Bio Safe Pest`,
       `Dia: ${periodo}`,
-      `Total: ${data.total || itens.length} relatório${(data.total || itens.length) !== 1 ? "s" : ""}`,
+      unicos.length > 1 ? `Clientes: ${unicos.join(", ")}` : "",
+      `Total: ${data.total || lista.length} carregamento${(data.total || lista.length) !== 1 ? "s" : ""}`,
       "",
       `Pacote: ${data.url}`,
-    ].join("\n");
+    ].filter(Boolean).join("\n");
     const mensagemWa = [
       `*${titulo} — Bio Safe Pest*`,
       "",
       `*Dia:* ${periodo}`,
-      `*Total:* ${data.total || itens.length} relatório${(data.total || itens.length) !== 1 ? "s" : ""}`,
+      unicos.length > 1 ? `*Clientes:* ${unicos.join(", ")}` : "",
+      `*Total:* ${data.total || lista.length} carregamento${(data.total || lista.length) !== 1 ? "s" : ""}`,
       "",
       `*Pacote completo:* ${data.url}`,
-    ].join("\n");
+    ].filter(Boolean).join("\n");
     return {
-      url: data.url,
-      total: data.total || itens.length,
+      weekKey,
+      cliente,
+      total: data.total || lista.length,
       texto,
       whatsappUrl: `https://wa.me/?text=${encodeURIComponent(mensagemWa)}`,
-      tipoControle,
-      cliente,
     };
   };
-  const shareDayBucket = async (grupo, bucket, mode, acao) => {
-    const shareKey = `${grupo.weekKey}::${mode}::${bucket.chave}`;
+  const shareCarregamentosDia = async (grupo, clientesSelecionados, acao) => {
+    const shareKey = `${grupo.weekKey}::sel`;
+    const clientes = consolidateDailyClientes(grupo.reports)
+      .filter((bucket) => clientesSelecionados.includes(bucket.chave));
+    const itens = clientes.flatMap((bucket) => bucket.itens);
+    const unicos = [...new Set(clientesSelecionados)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const weekKey = unicos.length === 1
+      ? grupo.weekKey
+      : `${grupo.weekKey}:sel:${unicos.map(slugCliente).join("+")}`;
+    const cliente = unicos.length === 1 ? unicos[0] : "";
+
     setShareNotice(acao === "revoke" ? "Revogando pacote…" : "Gerando link do pacote…");
     setWhatsappPendingUrl("");
     setSharingTipoKey(shareKey);
     try {
       if (acao === "revoke") {
         await api.revogarPacoteSemanal({
-          weekKey: grupo.weekKey,
-          tipoControle: mode === "tipo" ? bucket.chave : "",
-          cliente: mode === "cliente" ? bucket.chave : "",
+          weekKey,
+          tipoControle: CARREGAMENTO,
+          cliente,
         });
         setShareNotice("Pacote revogado. O link público deixou de funcionar.");
         return;
       }
-      const pacote = await criarPacoteDia(grupo, bucket, mode);
+      const pacote = await criarPacoteCarregamentosDia(grupo, unicos, itens);
       const qtd = pacote.total;
       const plural = qtd !== 1;
       if (acao === "copy") {
         await navigator.clipboard?.writeText(pacote.texto);
-        setShareNotice(`Link do pacote (${qtd} relatório${plural ? "s" : ""}) copiado.`);
+        setShareNotice(`Link do pacote (${qtd} carregamento${plural ? "s" : ""}) copiado.`);
         return;
       }
       const opened = window.open(pacote.whatsappUrl, "_blank", "noopener,noreferrer");
@@ -605,7 +631,7 @@ export function Dashboard() {
         setWhatsappPendingUrl(pacote.whatsappUrl);
         setShareNotice("Pacote pronto. Clique para abrir o WhatsApp.");
       } else {
-        setShareNotice(`Pacote com ${qtd} relatório${plural ? "s" : ""} enviado ao WhatsApp.`);
+        setShareNotice(`Pacote com ${qtd} carregamento${plural ? "s" : ""} enviado ao WhatsApp.`);
       }
     } catch (e) {
       setWhatsappPendingUrl("");
@@ -619,6 +645,7 @@ export function Dashboard() {
     setSelectedControl("");
     setShareNotice("");
     setWhatsappPendingUrl("");
+    setSelectedClientesByDay({});
     if (mode === "folders") {
       loadOverview(appliedQuery, appliedDataOs);
       return;
@@ -627,7 +654,7 @@ export function Dashboard() {
       loadWeeks(appliedQuery, appliedDataOs);
       return;
     }
-    load(appliedQuery, 1, appliedDataOs, "", DAILY_LIMIT);
+    load(appliedQuery, 1, appliedDataOs, CARREGAMENTO, DAILY_LIMIT);
   };
   const coverByTipo = coversFromReports(items);
   const controlFolders = filtrarPastasPorTipos(
@@ -695,7 +722,7 @@ export function Dashboard() {
             loadWeeks(nextQuery, nextDataOs);
             return;
           }
-          load(nextQuery, 1, nextDataOs, "", DAILY_LIMIT);
+          load(nextQuery, 1, nextDataOs, CARREGAMENTO, DAILY_LIMIT);
         }}
       >
         <label className="filter-field filter-field-search">
@@ -762,7 +789,7 @@ export function Dashboard() {
         <div>
           <h2>
             {selectedControl
-              || (isDailyView && "Relatórios por dia")
+              || (isDailyView && "Carregamentos por dia")
               || (isWeeklyView && "Relatórios semanais")
               || "Pastas de relatórios"}
           </h2>
@@ -803,8 +830,12 @@ export function Dashboard() {
           ? controlFolders.length === 0 && !pagination.total && !latestItems.length
           : items.length === 0) ? (
         <div className="empty">
-          <b>Nenhum relatório encontrado</b>
-          <span>Cadastre seu primeiro serviço ou altere a busca.</span>
+          <b>{isDailyView ? "Nenhum carregamento encontrado" : "Nenhum relatório encontrado"}</b>
+          <span>
+            {isDailyView
+              ? "Não há carregamentos neste filtro. Ajuste a data ou a busca."
+              : "Cadastre seu primeiro serviço ou altere a busca."}
+          </span>
         </div>
       ) : (
         <>
@@ -859,10 +890,18 @@ export function Dashboard() {
           )}
           {isDailyView && (
             <div className="weekly-report-list daily-share-list">
-              {dailyGroups.map((group) => {
+              {dailyGroups.length === 0 ? (
+                <p className="muted">Nenhum carregamento encontrado neste filtro.</p>
+              ) : dailyGroups.map((group) => {
                 const expanded = expandedDays.has(group.key);
-                const tipos = consolidateDailyBuckets(group.reports, "tipo");
-                const clientes = consolidateDailyBuckets(group.reports, "cliente");
+                const clientes = consolidateDailyClientes(group.reports);
+                const selecionados = selectedSetForDay(group.key);
+                const todosMarcados = clientes.length > 0
+                  && clientes.every((bucket) => selecionados.has(bucket.chave));
+                const busy = sharingTipoKey === `${group.weekKey}::sel`;
+                const qtdSelecionada = clientes
+                  .filter((bucket) => selecionados.has(bucket.chave))
+                  .reduce((sum, bucket) => sum + bucket.total, 0);
                 return (
                   <section className={`weekly-report-card${expanded ? " open" : ""}`} key={group.key}>
                     <button
@@ -873,158 +912,100 @@ export function Dashboard() {
                     >
                       <div className="weekly-report-heading">
                         <b>{group.label}</b>
-                        <span>{group.inicio || group.key}</span>
+                        <span>Carregamentos</span>
                       </div>
                       <div className="weekly-report-meta">
                         <span>
-                          {group.reports.length} relatório{group.reports.length !== 1 && "s"}
+                          {group.reports.length} carregamento{group.reports.length !== 1 && "s"}
+                          {" · "}
+                          {clientes.length} cliente{clientes.length !== 1 && "s"}
                         </span>
                         <AppleIcon name={expanded ? "chevronUp" : "chevronDown"} size={18} />
                       </div>
                     </button>
                     {expanded && (
                       <div className="weekly-report-body weekly-report-body-flat">
-                        <div className="daily-share-section">
-                          <h3 className="daily-share-heading">Por tipo</h3>
-                          <div className="weekly-tipo-list">
-                            {tipos.map((bucket) => {
-                              const bucketKey = `${group.weekKey}::tipo::${bucket.chave}`;
-                              const aberto = expandedDailyBuckets.has(bucketKey);
-                              const busy = sharingTipoKey === bucketKey;
-                              return (
-                                <article className={`weekly-tipo-card${aberto ? " open" : ""}`} key={bucketKey}>
-                                  <button
-                                    className="weekly-tipo-toggle"
-                                    type="button"
-                                    aria-expanded={aberto}
-                                    onClick={() => toggleDailyBucket(bucketKey)}
-                                  >
-                                    <b>{bucket.label}</b>
-                                    <span>
-                                      {bucket.total}
-                                      <AppleIcon name={aberto ? "chevronUp" : "chevronDown"} size={16} />
-                                    </span>
-                                  </button>
-                                  {aberto && (
-                                    <div className="weekly-tipo-body">
-                                      {canWrite && (
-                                        <div className="weekly-tipo-actions">
-                                          <button
-                                            className="secondary weekly-tipo-share"
-                                            type="button"
-                                            disabled={busy || !bucket.itens.length}
-                                            onClick={() => shareDayBucket(group, bucket, "tipo", "copy")}
-                                          >
-                                            {busy ? "Gerando…" : "Copiar link do pacote"}
-                                          </button>
-                                          <button
-                                            className="whatsapp weekly-tipo-share"
-                                            type="button"
-                                            disabled={busy || !bucket.itens.length}
-                                            onClick={() => shareDayBucket(group, bucket, "tipo", "whatsapp")}
-                                          >
-                                            {busy ? "Gerando…" : "WhatsApp"}
-                                          </button>
-                                          <button
-                                            className="secondary weekly-tipo-share"
-                                            type="button"
-                                            disabled={busy || !bucket.itens.length}
-                                            onClick={() => shareDayBucket(group, bucket, "tipo", "revoke")}
-                                          >
-                                            Revogar
-                                          </button>
-                                        </div>
-                                      )}
-                                      <div className="weekly-tipo-tags">
-                                        {bucket.itens.map((item) => (
-                                          <button
-                                            className="report-tag"
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => navigate(`/relatorios/${item.id}`)}
-                                          >
-                                            <span>{reportTagText(item)}</span>
-                                            <small>{resumoRelatorio(item)}</small>
-                                          </button>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-                                </article>
-                              );
-                            })}
-                          </div>
+                        <div className="daily-client-toolbar">
+                          <label className="daily-client-check daily-client-check-all">
+                            <input
+                              type="checkbox"
+                              checked={todosMarcados}
+                              onChange={(e) => {
+                                setClientesDia(
+                                  group.key,
+                                  e.target.checked ? clientes.map((bucket) => bucket.chave) : [],
+                                );
+                              }}
+                            />
+                            <span>Selecionar todos os clientes</span>
+                          </label>
+                          {canWrite && (
+                            <div className="weekly-tipo-actions daily-client-actions">
+                              <button
+                                className="secondary weekly-tipo-share"
+                                type="button"
+                                disabled={busy || selecionados.size === 0}
+                                onClick={() => shareCarregamentosDia(group, [...selecionados], "copy")}
+                              >
+                                {busy ? "Gerando…" : "Copiar pacote"}
+                              </button>
+                              <button
+                                className="whatsapp weekly-tipo-share"
+                                type="button"
+                                disabled={busy || selecionados.size === 0}
+                                onClick={() => shareCarregamentosDia(group, [...selecionados], "whatsapp")}
+                              >
+                                {busy ? "Gerando…" : "WhatsApp"}
+                              </button>
+                              <button
+                                className="secondary weekly-tipo-share"
+                                type="button"
+                                disabled={busy || selecionados.size === 0}
+                                onClick={() => shareCarregamentosDia(group, [...selecionados], "revoke")}
+                              >
+                                Revogar
+                              </button>
+                            </div>
+                          )}
                         </div>
-                        <div className="daily-share-section">
-                          <h3 className="daily-share-heading">Por cliente</h3>
-                          <div className="weekly-tipo-list">
-                            {clientes.map((bucket) => {
-                              const bucketKey = `${group.weekKey}::cliente::${bucket.chave}`;
-                              const aberto = expandedDailyBuckets.has(bucketKey);
-                              const busy = sharingTipoKey === bucketKey;
-                              return (
-                                <article className={`weekly-tipo-card${aberto ? " open" : ""}`} key={bucketKey}>
-                                  <button
-                                    className="weekly-tipo-toggle"
-                                    type="button"
-                                    aria-expanded={aberto}
-                                    onClick={() => toggleDailyBucket(bucketKey)}
-                                  >
-                                    <b>{bucket.label}</b>
-                                    <span>
-                                      {bucket.total}
-                                      <AppleIcon name={aberto ? "chevronUp" : "chevronDown"} size={16} />
-                                    </span>
-                                  </button>
-                                  {aberto && (
-                                    <div className="weekly-tipo-body">
-                                      {canWrite && (
-                                        <div className="weekly-tipo-actions">
-                                          <button
-                                            className="secondary weekly-tipo-share"
-                                            type="button"
-                                            disabled={busy || !bucket.itens.length}
-                                            onClick={() => shareDayBucket(group, bucket, "cliente", "copy")}
-                                          >
-                                            {busy ? "Gerando…" : "Copiar link do pacote"}
-                                          </button>
-                                          <button
-                                            className="whatsapp weekly-tipo-share"
-                                            type="button"
-                                            disabled={busy || !bucket.itens.length}
-                                            onClick={() => shareDayBucket(group, bucket, "cliente", "whatsapp")}
-                                          >
-                                            {busy ? "Gerando…" : "WhatsApp"}
-                                          </button>
-                                          <button
-                                            className="secondary weekly-tipo-share"
-                                            type="button"
-                                            disabled={busy || !bucket.itens.length}
-                                            onClick={() => shareDayBucket(group, bucket, "cliente", "revoke")}
-                                          >
-                                            Revogar
-                                          </button>
-                                        </div>
-                                      )}
-                                      <div className="weekly-tipo-tags">
-                                        {bucket.itens.map((item) => (
-                                          <button
-                                            className="report-tag"
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => navigate(`/relatorios/${item.id}`)}
-                                          >
-                                            <span>{reportTagText(item)}</span>
-                                            <small>{resumoRelatorio(item)}</small>
-                                          </button>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
-                                </article>
-                              );
-                            })}
-                          </div>
+                        {selecionados.size > 0 && (
+                          <p className="muted daily-client-summary">
+                            {selecionados.size} cliente{selecionados.size !== 1 && "s"} · {qtdSelecionada} carregamento{qtdSelecionada !== 1 && "s"}
+                          </p>
+                        )}
+                        <div className="daily-client-list" role="group" aria-label="Clientes do dia">
+                          {clientes.map((bucket) => {
+                            const marcado = selecionados.has(bucket.chave);
+                            return (
+                              <label
+                                className={`daily-client-row${marcado ? " selected" : ""}`}
+                                key={bucket.chave}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={marcado}
+                                  onChange={() => toggleClienteDia(group.key, bucket.chave)}
+                                />
+                                <span className="daily-client-copy">
+                                  <b>{bucket.label}</b>
+                                  <small>
+                                    {bucket.total} carregamento{bucket.total !== 1 && "s"}
+                                  </small>
+                                </span>
+                                <button
+                                  className="link"
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    const primeiro = bucket.itens[0];
+                                    if (primeiro?.id) navigate(`/relatorios/${primeiro.id}`);
+                                  }}
+                                >
+                                  Ver
+                                </button>
+                              </label>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
@@ -1180,8 +1161,8 @@ export function Dashboard() {
                     appliedQuery,
                     pagination.pagina - 1,
                     appliedDataOs,
-                    selectedControl,
-                    selectedControl ? PAGE_SIZE : DAILY_LIMIT,
+                    selectedControl || (isDailyView ? CARREGAMENTO : ""),
+                    selectedControl ? PAGE_SIZE : (isDailyView ? DAILY_LIMIT : OVERVIEW_LIMIT),
                   )
                 }
                 type="button"
@@ -1200,8 +1181,8 @@ export function Dashboard() {
                     appliedQuery,
                     pagination.pagina + 1,
                     appliedDataOs,
-                    selectedControl,
-                    selectedControl ? PAGE_SIZE : DAILY_LIMIT,
+                    selectedControl || (isDailyView ? CARREGAMENTO : ""),
+                    selectedControl ? PAGE_SIZE : (isDailyView ? DAILY_LIMIT : OVERVIEW_LIMIT),
                   )
                 }
                 type="button"
