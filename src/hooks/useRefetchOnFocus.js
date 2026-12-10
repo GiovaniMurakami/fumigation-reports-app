@@ -1,8 +1,12 @@
 import { useEffect, useRef } from "react";
 
+/** Calls `refetch` whenever the tab becomes visible again. */
 export function useRefetchOnFocus(refetch, enabled = true) {
   const refetchRef = useRef(refetch);
-  refetchRef.current = refetch;
+
+  useEffect(() => {
+    refetchRef.current = refetch;
+  }, [refetch]);
 
   useEffect(() => {
     if (!enabled) return undefined;

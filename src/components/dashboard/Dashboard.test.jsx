@@ -1,0 +1,247 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Dashboard } from "../../pages/Dashboard";
+import * as pacotesApi from "../../services/pacotesApi";
+import * as relatoriosApi from "../../services/relatoriosApi";
+import { renderUi } from "../../test/render";
+
+const mocks = vi.hoisted(() => ({ auth: null }));
+
+vi.mock("../../services/relatoriosApi", () => ({
+  listar: vi.fn(),
+  listarPastas: vi.fn(),
+  listarSemanais: vi.fn(),
+  listarDiarios: vi.fn(),
+}));
+vi.mock("../../services/pacotesApi", () => ({
+  compartilharPacoteSemanal: vi.fn(),
+  revogarPacoteSemanal: vi.fn(),
+}));
+vi.mock("../../context/AuthContext", () => ({ useAuth: () => ({ auth: mocks.auth }) }));
+vi.mock("../Layout", () => ({ Layout: ({ children }) => children }));
+
+const PASTAS = {
+  pastas: [
+    { tipoControle: "Carregamento", total: 3, latestDate: "2026-12-09T10:00:00Z", cover: "" },
+    { tipoControle: "Fumigação", total: 4, latestDate: "2026-12-08T10:00:00Z", cover: "" },
+  ],
+};
+
+const REPORT = { id: "r1", numeroOs: "OS-1", tipoControle: "Fumigação", dataTratamento: "2026-12-08T10:00:00Z", fotos: [] };
+
+const diarios = (tipoControle) => ({
+  total: 3,
+  dias: [
+    {
+      dayKey: "2026-12-09",
+      weekKey: "dia:2026-12-09",
+      label: "09/12/2026",
+      inicio: "2026-12-09",
+      fim: "2026-12-09",
+      total: 3,
+      clientes: tipoControle === "Carregamento"
+        ? [
+          { cliente: "Zeta Grãos", total: 1, itens: [{ id: "z1" }] },
+          { cliente: "Água Branca", total: 2, itens: [{ id: "a1" }, { id: "a2" }] },
+        ]
+        : [{ cliente: "Fumi Cliente", total: 1, itens: [{ id: "f1" }] }],
+    },
+  ],
+});
+
+const SEMANAIS = {
+  semanas: [
+    {
+      weekKey: "2026-W50",
+      inicio: "2026-12-07",
+      fim: "2026-12-13",
+      total: 2,
+      empresas: [{ clientes: [{ tipos: [{ tipoControle: "Fumigação", total: 2, itens: [{ id: "r2", numeroOs: "OS-2" }, { id: "r1", numeroOs: "OS-1" }] }] }] }],
+    },
+  ],
+};
+
+function setup(role = "admin") {
+  mocks.auth = { usuario: { role, empresa: "Bio", tiposControle: [] } };
+  return renderUi(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  relatoriosApi.listarPastas.mockResolvedValue(PASTAS);
+  relatoriosApi.listar.mockImplementation(async ({ tipoControle }) => ({
+    itens: [{ ...REPORT, tipoControle: tipoControle || REPORT.tipoControle }],
+    paginacao: { pagina: 1, limite: 20, total: 1, totalPaginas: 1, temProximaPagina: false, temPaginaAnterior: false },
+  }));
+  relatoriosApi.listarDiarios.mockImplementation(async ({ tipoControle }) => diarios(tipoControle));
+  relatoriosApi.listarSemanais.mockResolvedValue(SEMANAIS);
+  pacotesApi.compartilharPacoteSemanal.mockImplementation(async ({ relatorioIds }) => ({ url: "https://app/pacote/tk", total: relatorioIds.length }));
+  pacotesApi.revogarPacoteSemanal.mockResolvedValue({});
+});
+
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.restoreAllMocks();
+});
+
+describe("Dashboard", () => {
+  it("loads only the queries of the active view", async () => {
+    const { user } = setup();
+    expect(await screen.findByRole("button", { name: "Abrir pasta Fumigação" })).toBeInTheDocument();
+    expect(relatoriosApi.listar).toHaveBeenCalledWith(expect.objectContaining({ ordenar: "criados", limite: 9 }));
+    expect(relatoriosApi.listarDiarios).not.toHaveBeenCalled();
+    expect(relatoriosApi.listarSemanais).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "Por dia" }));
+    expect(await screen.findByRole("heading", { name: "Carregamento por dia" })).toBeInTheDocument();
+    expect(relatoriosApi.listarDiarios).toHaveBeenCalledWith({ tipoControle: "Carregamento" });
+    expect(relatoriosApi.listarSemanais).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "Por semana" }));
+    expect(await screen.findByRole("button", { name: /07\/12\/2026 – 13\/12\/2026/ })).toBeInTheDocument();
+    expect(relatoriosApi.listarSemanais).toHaveBeenCalledWith({});
+  });
+
+  it("opens a folder with its paginated reports and goes back", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("button", { name: "Abrir pasta Fumigação" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "Fumigação" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver relatório/ })).toHaveAttribute("href", "/relatorios/r1");
+    expect(relatoriosApi.listar).toHaveBeenCalledWith({ tipoControle: "Fumigação", pagina: 1, limite: 20 });
+    expect(screen.getByRole("tablist", { hidden: true })).toHaveClass("hidden");
+    await user.click(screen.getByRole("button", { name: "Voltar às pastas" }));
+    expect(await screen.findByRole("heading", { name: "Pastas de relatórios" })).toBeInTheDocument();
+  });
+
+  it("changes the daily tipoControle with the pills", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Por dia" }));
+    const fumigacao = await screen.findByRole("radio", { name: /Fumigação/ });
+    expect(screen.getByRole("radio", { name: /Carregamento/ })).toHaveAttribute("aria-checked", "true");
+    await user.click(fumigacao);
+    expect(await screen.findByRole("heading", { name: "Fumigação por dia" })).toBeInTheDocument();
+    expect(relatoriosApi.listarDiarios).toHaveBeenLastCalledWith({ tipoControle: "Fumigação" });
+    expect(await screen.findByRole("checkbox", { name: "Fumi Cliente" })).toBeInTheDocument();
+  });
+
+  it("shares a daily package for one client", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Por dia" }));
+    const copy = await screen.findByRole("button", { name: "Copiar pacote" });
+    expect(copy).toBeDisabled();
+
+    await user.click(screen.getByRole("checkbox", { name: "Água Branca" }));
+    expect(screen.getByText("1 cliente · 2 carregamentos")).toBeInTheDocument();
+    await user.click(copy);
+
+    expect(await screen.findByText("Link do pacote (2 carregamentos) copiado.")).toBeInTheDocument();
+    expect(pacotesApi.compartilharPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: "dia:2026-12-09",
+      inicio: "2026-12-09",
+      fim: "2026-12-09",
+      tipoControle: "Carregamento",
+      cliente: "Água Branca",
+      relatorioIds: ["a1", "a2"],
+    });
+    expect(await navigator.clipboard.readText()).toBe(
+      "Carregamento — Água Branca — Bio Safe Pest\nDia: 09/12/2026\nTotal: 2 carregamentos\nPacote: https://app/pacote/tk",
+    );
+    expect(screen.getByRole("button", { name: "Copiado" })).toBeInTheDocument();
+  });
+
+  it("selects all clients and shares a multi-client package on WhatsApp", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Por dia" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Selecionar todos os clientes" }));
+    expect(screen.getByRole("checkbox", { name: "Zeta Grãos" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Água Branca" })).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "WhatsApp" }));
+    expect(await screen.findByText("Pacote pronto. Clique para abrir o WhatsApp.")).toBeInTheDocument();
+    expect(pacotesApi.compartilharPacoteSemanal).toHaveBeenCalledWith(expect.objectContaining({
+      weekKey: "dia:2026-12-09:sel:agua-branca+zeta-graos",
+      cliente: "",
+      relatorioIds: ["z1", "a1", "a2"],
+    }));
+    const link = screen.getByRole("link", { name: "Abrir WhatsApp" });
+    expect(link.getAttribute("href")).toBe(open.mock.calls[0][0]);
+    expect(decodeURIComponent(link.getAttribute("href"))).toContain("*Clientes:* Água Branca, Zeta Grãos");
+
+    await user.click(screen.getByRole("button", { name: "Revogar" }));
+    expect(await screen.findByText("Pacote revogado. O link público deixou de funcionar.")).toBeInTheDocument();
+    expect(pacotesApi.revogarPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: "dia:2026-12-09:sel:agua-branca+zeta-graos",
+      tipoControle: "Carregamento",
+      cliente: "",
+    });
+    expect(screen.getByRole("checkbox", { name: "Zeta Grãos" })).toBeChecked();
+  });
+
+  it("hides daily package actions for read-only users", async () => {
+    const { user } = setup("cliente");
+    expect(await screen.findByText("Seu perfil possui permissão somente de leitura.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Novo relatório" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Por dia" }));
+    await screen.findByRole("checkbox", { name: "Zeta Grãos" });
+    expect(screen.queryByRole("button", { name: "Copiar pacote" })).not.toBeInTheDocument();
+  });
+
+  it("shares and revokes a weekly package", async () => {
+    vi.spyOn(window, "open").mockReturnValue({});
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Por semana" }));
+    await user.click(await screen.findByRole("button", { name: /^Fumigação/ }));
+    const chips = screen.getByRole("list", { name: "Ordens de serviço de Fumigação" });
+    expect(within(chips).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/relatorios/r1", "/relatorios/r2"]);
+
+    await user.click(screen.getByRole("button", { name: "WhatsApp" }));
+    expect(await screen.findByText("Pacote com 2 relatórios enviado ao WhatsApp.")).toBeInTheDocument();
+    expect(pacotesApi.compartilharPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: "2026-W50",
+      inicio: "2026-12-07",
+      fim: "2026-12-13",
+      tipoControle: "Fumigação",
+      relatorioIds: ["r1", "r2"],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Revogar" }));
+    expect(await screen.findByText("Pacote revogado. O link público deixou de funcionar.")).toBeInTheDocument();
+    expect(pacotesApi.revogarPacoteSemanal).toHaveBeenCalledWith({ weekKey: "2026-W50", tipoControle: "Fumigação" });
+    expect(screen.getByRole("list", { name: "Ordens de serviço de Fumigação" })).toBeInTheDocument();
+  });
+
+  it("shows share errors in the notice", async () => {
+    pacotesApi.compartilharPacoteSemanal.mockRejectedValue(new Error("Sem permissão"));
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Por semana" }));
+    await user.click(await screen.findByRole("button", { name: /^Fumigação/ }));
+    await user.click(screen.getByRole("button", { name: "Copiar link do pacote" }));
+    expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
+  });
+
+  it("shows an error with retry when a query fails", async () => {
+    relatoriosApi.listarSemanais.mockRejectedValueOnce(new Error("Servidor indisponível"));
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Por semana" }));
+    expect(await screen.findByText("Servidor indisponível")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByRole("button", { name: /07\/12\/2026 – 13\/12\/2026/ })).toBeInTheDocument();
+    expect(relatoriosApi.listarSemanais).toHaveBeenCalledTimes(2);
+  });
+
+  it("applies filters on submit and clears them", async () => {
+    const { user } = setup();
+    await screen.findByRole("button", { name: "Abrir pasta Fumigação" });
+    await user.type(screen.getByRole("searchbox", { name: "Buscar relatórios" }), "  OS-9 ");
+    await user.click(screen.getByRole("button", { name: "Buscar" }));
+    await waitFor(() => expect(relatoriosApi.listarPastas).toHaveBeenLastCalledWith({ lote: "OS-9" }));
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(screen.getByRole("searchbox", { name: "Buscar relatórios" })).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
+  });
+});

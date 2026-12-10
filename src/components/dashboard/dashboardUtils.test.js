@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildControlFolders,
+  buildDailyGroups,
+  buildDailyShare,
+  buildOverviewFolders,
+  buildWeeklyShare,
+  consolidateWeekTipos,
+  countLabel,
+  dailyPackageKey,
+  dailyTipoOptions,
+  dailyTotal,
+  dailyUnit,
+  overviewTotal,
+  paginacaoOf,
+  pruneSelection,
+  resumoRelatorio,
+  slugCliente,
+  weekRangeLabel,
+  whatsappLink,
+} from "./dashboardUtils";
+
+const report = (id, tipoControle, dataTratamento, foto) => ({
+  id,
+  tipoControle,
+  dataTratamento,
+  fotos: foto ? [{ url: foto }] : [],
+});
+
+describe("labels", () => {
+  it("pluralizes units and counters", () => {
+    expect(dailyUnit("Carregamento", 1)).toBe("carregamento");
+    expect(dailyUnit("Carregamento", 2)).toBe("carregamentos");
+    expect(dailyUnit("Fumigação", 0)).toBe("relatórios");
+    expect(countLabel(1)).toBe("1 registro");
+    expect(countLabel(3)).toBe("3 registros");
+  });
+
+  it("formats week ranges from calendar dates", () => {
+    expect(weekRangeLabel("2026-12-07", "2026-12-13")).toBe("07/12/2026 – 13/12/2026");
+    expect(weekRangeLabel("2026-12-07", "2026-12-07")).toBe("07/12/2026");
+    expect(weekRangeLabel("", "")).toBe("Sem data");
+  });
+
+  it("slugs client names", () => {
+    expect(slugCliente("Cooperativa São João")).toBe("cooperativa-sao-joao");
+    expect(slugCliente("***")).toBe("cliente");
+  });
+
+  it("summarizes reports", () => {
+    expect(resumoRelatorio({ lotesQuantidades: [{ lote: "L1", quantidade: "10" }, { lote: "", quantidade: "" }] })).toBe("L1: 10");
+    expect(resumoRelatorio({ produto: "Fosfina" })).toBe("Fosfina");
+    expect(resumoRelatorio({})).toBe("Sem unidade informada");
+  });
+});
+
+describe("folders", () => {
+  const reports = [
+    report("1", "Fumigação", "2026-12-01T10:00:00Z"),
+    report("2", "Fumigação", "2026-12-05T10:00:00Z", "f2.jpg"),
+    report("3", "Arm. Feromônio - Epdópterus", "2026-12-03T10:00:00Z"),
+  ];
+
+  it("builds folders from reports, normalizing legacy type names", () => {
+    const folders = buildControlFolders(reports);
+    expect(folders).toEqual([
+      { tipoControle: "Fumigação", total: 2, latestDate: "2026-12-05T10:00:00Z", cover: "f2.jpg" },
+      { tipoControle: "Arm. Feromônio - Lepidópteros", total: 1, latestDate: "2026-12-03T10:00:00Z", cover: "" },
+    ]);
+  });
+
+  it("prefers the aggregate, fills covers from latest and filters by access", () => {
+    const pastas = [
+      { tipoControle: "Fumigação", total: 5, latestDate: "x", cover: "" },
+      { tipoControle: "Carregamento", total: 2, latestDate: "y", cover: "c.jpg" },
+    ];
+    const folders = buildOverviewFolders({ pastas, latest: reports, tiposControle: ["Fumigação"] });
+    expect(folders).toEqual([{ tipoControle: "Fumigação", total: 5, latestDate: "x", cover: "f2.jpg" }]);
+  });
+
+  it("falls back to reports when the aggregate is missing or empty", () => {
+    expect(buildOverviewFolders({ pastas: null, latest: [], fallbackItems: reports })).toHaveLength(2);
+    expect(buildOverviewFolders({ pastas: [], latest: reports })).toHaveLength(2);
+    expect(buildOverviewFolders({ pastas: [], latest: [] })).toEqual([]);
+  });
+
+  it("computes the overview total", () => {
+    expect(overviewTotal({ pastas: [{ total: 3 }, { total: "2" }] })).toBe(5);
+    expect(overviewTotal({ pastas: [], latestResponse: { itens: [{}], paginacao: { total: 7 } } })).toBe(7);
+    expect(overviewTotal({ pastas: null, fallbackResponse: { itens: [{}, {}], paginacao: { total: 40 } } })).toBe(40);
+    expect(overviewTotal({ pastas: null, fallbackResponse: { itens: [{}, {}] } })).toBe(2);
+  });
+
+  it("defaults paginacao when the API omits it", () => {
+    expect(paginacaoOf({ itens: [{}, {}] }, 2, 20)).toEqual({
+      pagina: 2, limite: 20, total: 2, totalPaginas: 1, temProximaPagina: false, temPaginaAnterior: true,
+    });
+  });
+});
+
+describe("weekly", () => {
+  const semana = {
+    weekKey: "2026-W50",
+    inicio: "2026-12-07",
+    fim: "2026-12-13",
+    empresas: [
+      {
+        clientes: [
+          { tipos: [{ tipoControle: "Fumigação", total: 2, itens: [{ id: "b", numeroOs: "OS-2" }, { id: "a", numeroOs: "OS-1" }] }] },
+          { tipos: [
+            { tipoControle: "Fumigação", total: 1, itens: [{ id: "a", numeroOs: "OS-1" }] },
+            { tipoControle: "Carregamento", total: 1, itens: [{ id: "c" }] },
+          ] },
+        ],
+      },
+    ],
+  };
+
+  it("consolidates types with unique, sorted O.S.", () => {
+    expect(consolidateWeekTipos(semana)).toEqual([
+      { tipoControle: "Fumigação", total: 3, itens: [{ id: "a", numeroOs: "OS-1" }, { id: "b", numeroOs: "OS-2" }] },
+      { tipoControle: "Carregamento", total: 1, itens: [{ id: "c", numeroOs: "" }] },
+    ]);
+  });
+
+  it("builds the weekly package payloads and messages", () => {
+    const [tipo] = consolidateWeekTipos(semana);
+    const share = buildWeeklyShare(semana, tipo);
+    expect(share.key).toBe("2026-W50::Fumigação");
+    expect(share.shareParams).toEqual({
+      weekKey: "2026-W50", inicio: "2026-12-07", fim: "2026-12-13", tipoControle: "Fumigação", relatorioIds: ["a", "b"],
+    });
+    expect(share.revokeParams).toEqual({ weekKey: "2026-W50", tipoControle: "Fumigação" });
+    expect(share.messages("https://x/p", 2)).toEqual({
+      texto: "Fumigação — Bio Safe Pest\nSemana: 07/12/2026 – 13/12/2026\nTotal: 2 relatórios\n\nPacote: https://x/p",
+      whatsapp: "*Fumigação — Bio Safe Pest*\n\n*Semana:* 07/12/2026 – 13/12/2026\n*Total:* 2 relatórios\n\n*Pacote completo:* https://x/p",
+    });
+  });
+});
+
+describe("daily", () => {
+  const dias = [
+    {
+      dayKey: "2026-12-09",
+      weekKey: "dia:2026-12-09",
+      label: "09/12/2026",
+      inicio: "2026-12-09",
+      fim: "2026-12-09",
+      total: 3,
+      clientes: [
+        { cliente: "Zeta Grãos", total: 1, itens: [{ id: "z1" }] },
+        { cliente: "Água Branca", total: 2, itens: [{ id: "a1" }, { id: "a2" }] },
+      ],
+    },
+  ];
+  const [group] = buildDailyGroups(dias, "Carregamento");
+
+  it("maps days into groups", () => {
+    expect(group).toMatchObject({ key: "2026-12-09", weekKey: "dia:2026-12-09", totalReports: 3, tipoControle: "Carregamento" });
+    expect(group.clientes.map((c) => c.chave)).toEqual(["Zeta Grãos", "Água Branca"]);
+    expect(buildDailyGroups([{ dayKey: "2026-12-01" }], "X")[0].weekKey).toBe("dia:2026-12-01");
+    expect(dailyTotal({ dias, total: 0 })).toBe(3);
+  });
+
+  it("uses the day key for one client and a :sel: slug for several", () => {
+    expect(dailyPackageKey(group, ["Zeta Grãos"])).toEqual({ unicos: ["Zeta Grãos"], weekKey: "dia:2026-12-09", cliente: "Zeta Grãos" });
+    expect(dailyPackageKey(group, ["Zeta Grãos", "Água Branca", "Zeta Grãos"])).toEqual({
+      unicos: ["Água Branca", "Zeta Grãos"],
+      weekKey: "dia:2026-12-09:sel:agua-branca+zeta-graos",
+      cliente: "",
+    });
+  });
+
+  it("builds single-client package payload and messages", () => {
+    const share = buildDailyShare(group, ["Água Branca"], "Carregamento");
+    expect(share.key).toBe("dia:2026-12-09::sel");
+    expect(share.shareParams).toEqual({
+      weekKey: "dia:2026-12-09", inicio: "2026-12-09", fim: "2026-12-09", tipoControle: "Carregamento", cliente: "Água Branca", relatorioIds: ["a1", "a2"],
+    });
+    expect(share.revokeParams).toEqual({ weekKey: "dia:2026-12-09", tipoControle: "Carregamento", cliente: "Água Branca" });
+    expect(share.messages("u", 2).texto).toBe("Carregamento — Água Branca — Bio Safe Pest\nDia: 09/12/2026\nTotal: 2 carregamentos\nPacote: u");
+  });
+
+  it("builds multi-client package messages", () => {
+    const share = buildDailyShare(group, ["Zeta Grãos", "Água Branca"], "Carregamento");
+    expect(share.shareParams.relatorioIds).toEqual(["z1", "a1", "a2"]);
+    expect(share.messages("u", 3).whatsapp).toBe(
+      "*Carregamento — 2 clientes — Bio Safe Pest*\n*Dia:* 09/12/2026\n*Clientes:* Água Branca, Zeta Grãos\n*Total:* 3 carregamentos\n*Pacote completo:* u",
+    );
+    expect(buildDailyShare(group, [], "Fumigação").emptyError).toBe("Selecione ao menos um cliente com relatório.");
+  });
+
+  it("prunes selections of clients that disappeared", () => {
+    expect(pruneSelection(["Zeta Grãos", "Sumiu", "Zeta Grãos"], group.clientes)).toEqual(["Zeta Grãos"]);
+    expect(pruneSelection(undefined, group.clientes)).toEqual([]);
+  });
+
+  it("builds pill options keeping the selected type", () => {
+    const options = dailyTipoOptions([{ tipoControle: "Fumigação", total: 4 }], "Carregamento");
+    expect(options.map(({ value, count }) => [value, count])).toEqual([["Carregamento", undefined], ["Fumigação", 4]]);
+    expect(options[1].tooltip).toBe("4 relatórios de Fumigação no filtro atual");
+  });
+
+  it("encodes WhatsApp links", () => {
+    expect(whatsappLink("a b")).toBe("https://wa.me/?text=a%20b");
+  });
+});

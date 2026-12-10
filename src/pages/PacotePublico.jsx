@@ -1,106 +1,84 @@
-import { useEffect, useState } from "react";
+import { CalendarDays, ExternalLink, FileText } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../api";
 import { Layout } from "../components/Layout";
-import { WeeklySkeletonList } from "../components/Skeleton";
-import { formatDate, formatDateOnly } from "../utils/formatters";
+import { EmptyState, InlineAlert, PageShell, WeeklySkeletonList } from "../components/ui";
+import { usePacotePublico } from "../hooks";
+import { cn } from "../lib/cn";
+import { FOCUS_RING, LINK_CLASS } from "../styles/uiClasses";
+import { formatDate, formatDateRange } from "../utils/formatters";
 
-const calendarDateLabel = (value) => {
-  const raw = String(value || "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    return formatDateOnly(`${raw}T12:00:00`);
-  }
-  return formatDateOnly(value);
-};
-
-const weekRangeLabel = (inicio, fim) => {
-  const start = calendarDateLabel(inicio);
-  const end = calendarDateLabel(fim);
-  if (!start && !end) return "Sem data";
-  if (start === end) return start;
-  return `${start} – ${end}`;
-};
+function PackageCard({ item }) {
+  const subtitle = [item.empresa, item.cliente || item.unidadeCliente].filter(Boolean).join(" · ") || "Sem cliente";
+  return (
+    <a
+      href={item.url}
+      target="_blank"
+      rel="noreferrer"
+      className={cn(
+        "group grid overflow-hidden rounded-lg border border-separator bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-tint/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        FOCUS_RING,
+      )}
+    >
+      {item.capa ? (
+        <img src={item.capa} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+      ) : (
+        <div className="grid aspect-[4/3] w-full place-items-center bg-tint-soft font-display text-lg font-semibold text-tint">
+          Bio Safe Pest
+        </div>
+      )}
+      <div className="grid gap-1 p-4">
+        <span className="flex items-center justify-between gap-2">
+          <b className="truncate font-display text-base font-semibold text-label">{item.numeroOs || item.id}</b>
+          <ExternalLink aria-hidden="true" className="size-4 shrink-0 text-tertiary-label transition-colors group-hover:text-tint" />
+        </span>
+        <span className="truncate text-sm text-secondary-label">{subtitle}</span>
+        <small className="inline-flex items-center gap-1 text-xs text-tertiary-label">
+          <CalendarDays aria-hidden="true" className="size-3.5" />
+          {formatDate(item.dataTratamento)}
+        </small>
+      </div>
+      <span className="sr-only"> (abre em nova aba)</span>
+    </a>
+  );
+}
 
 export function PacotePublico() {
   const { token } = useParams();
-  const [pacote, setPacote] = useState(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let ativo = true;
-    setLoading(true);
-    setError("");
-    api.publicoPacote(token)
-      .then((data) => {
-        if (ativo) setPacote(data);
-      })
-      .catch((err) => {
-        if (ativo) setError(err.message || "Pacote não encontrado.");
-      })
-      .finally(() => {
-        if (ativo) setLoading(false);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [token]);
+  const { data: pacote, error, isPending } = usePacotePublico(token);
+  const itens = pacote?.itens || [];
 
   return (
     <Layout>
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">PACOTE COMPARTILHADO</p>
-          <h1>{pacote?.titulo || pacote?.tipoControle || "Relatórios compartilhados"}</h1>
-          <p>
-            {pacote
-              ? `${weekRangeLabel(pacote.inicio, pacote.fim)} · ${pacote.total} relatório${pacote.total !== 1 ? "s" : ""}`
-              : "Carregando pacote público…"}
-          </p>
-        </div>
-      </div>
-
-      {loading && <WeeklySkeletonList count={2} />}
-      {error && <div className="error">{error}</div>}
-
-      {!loading && !error && pacote && (
-        <div className="pack-public-list">
-          {(pacote.itens || []).map((item) => (
-            <a
-              className="pack-public-card"
-              key={item.id}
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {item.capa ? (
-                <img src={item.capa} alt="" />
-              ) : (
-                <div className="pack-public-placeholder">Bio Safe Pest</div>
-              )}
-              <div>
-                <b>{item.numeroOs || item.id}</b>
-                <span>
-                  {[item.empresa, item.cliente || item.unidadeCliente]
-                    .filter(Boolean)
-                    .join(" · ") || "Sem cliente"}
-                </span>
-                <small>{formatDate(item.dataTratamento)}</small>
-              </div>
-            </a>
-          ))}
-          {!pacote.itens?.length && (
-            <div className="empty">
-              <b>Nenhum relatório neste pacote</b>
-              <span>O compartilhamento pode ter sido atualizado.</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      <p className="pack-public-foot">
-        <Link to="/login">Acesso interno</Link>
-      </p>
+      <PageShell
+        eyebrow="PACOTE COMPARTILHADO"
+        title={pacote?.titulo || pacote?.tipoControle || "Relatórios compartilhados"}
+        description={pacote
+          ? `${formatDateRange(pacote.inicio, pacote.fim)} · ${pacote.total} relatório${pacote.total !== 1 ? "s" : ""}`
+          : "Carregando pacote público…"}
+      >
+        {isPending && !error ? <WeeklySkeletonList count={2} /> : null}
+        {error ? <InlineAlert tone="error" live>{error.message || "Pacote não encontrado."}</InlineAlert> : null}
+        {!isPending && !error && pacote ? (
+          itens.length ? (
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {itens.map((item) => (
+                <li key={item.id} className="grid">
+                  <PackageCard item={item} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={<FileText className="size-6" />}
+              title="Nenhum relatório neste pacote"
+              description="O compartilhamento pode ter sido atualizado."
+            />
+          )
+        ) : null}
+        <p className="mt-10 text-center text-sm">
+          <Link to="/login" className={LINK_CLASS}>Acesso interno</Link>
+        </p>
+      </PageShell>
     </Layout>
   );
 }

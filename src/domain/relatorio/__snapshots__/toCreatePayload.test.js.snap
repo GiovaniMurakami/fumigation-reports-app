@@ -1,0 +1,589 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`toCreatePayload — Aplicação de Mata-mato > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Produtos": "Bergard | Demand",
+    "Volume utilizado - ML": "11",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Aplicação de Mata-mato",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Arm. Feromônio - Coleópteros > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Armadilhas feromônio - Coleópteros": [
+      {
+        "Item": 1,
+        "Lasioderma serricorne": "0",
+        "Phaleria Cadaverina": "0",
+      },
+    ],
+    "Data": "2026-03-12T14:05",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Arm. Feromônio - Coleópteros",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Arm. Feromônio - Lepidópteros > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Armadilhas feromônio - Lepidópteros": [
+      {
+        "Epheshia Cautella": "0",
+        "Item": 1,
+        "Outros": "0",
+        "Plodia Interpunctella": "0",
+      },
+    ],
+    "Data": "2026-03-12T14:05",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Arm. Feromônio - Lepidópteros",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Armadilhas luminósas > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Armadilhas luminosas ": [
+      {
+        "COLEOPTERA": "0",
+        "DIPTERA": "0",
+        "HOMOPTERA": "0",
+        "HYMENOPTERA": "0",
+        "ISOPTERA": "0",
+        "Item": 1,
+        "LEPDOPTERA": "0",
+      },
+    ],
+    "Data": "2026-03-12T14:05",
+    "Dias de exposição": "10",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Armadilhas luminósas",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Captura de pombos > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Observação": "Texto 1",
+    "Quantidade capturado": "10",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Captura de pombos",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Carregamento > snapshot 1`] = `
+{
+  "areaSetor": undefined,
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": "Opção 1",
+  "dados": {
+    "Cliente": "Opção 1",
+    "Data": "2026-03-12T14:05",
+    "Lotes": [
+      "LT-9",
+    ],
+    "Lotes / quantidades": [
+      {
+        "lote": "LT-9",
+        "quantidade": "24.000 kg",
+      },
+    ],
+    "Observação": "Texto 4",
+    "Placa do veículo": "abc1d23",
+    "Produto": "Texto 2",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": [
+    "LT-9",
+  ],
+  "lotesQuantidades": [
+    {
+      "lote": "LT-9",
+      "quantidade": "24.000 kg",
+    },
+  ],
+  "placaVeiculo": "abc1d23",
+  "produto": "Texto 2",
+  "quantidade": undefined,
+  "realizadoPor": undefined,
+  "tipoControle": "Carregamento",
+  "unidadeCliente": undefined,
+}
+`;
+
+exports[`toCreatePayload — Fumigação > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Dosagem": "Texto 4",
+    "Identificador do reagente utilizado": "Texto 9",
+    "Lotes": [
+      "LT-01",
+      "LT-02",
+    ],
+    "Metragem cúbica": "Texto 3",
+    "Quantidade de bandejas colocadas": "15",
+    "Quantidade de bandejas retiradas": "17",
+    "Responsável por colocar": "Texto 6",
+    "Responsável por retirar": "Texto 8",
+  },
+  "dataFim": "2026-03-13T10:00:00.000Z",
+  "dataInicio": "2026-03-10T10:00:00.000Z",
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": [
+    "LT-01",
+    "LT-02",
+  ],
+  "lotesQuantidades": undefined,
+  "placaVeiculo": "abc1d23",
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Fumigação",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Isca roedores - Ratol / GS > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Isca roedores": [
+      {
+        "Observação": "Texto 1",
+        "Ponto": 1,
+        "Status": "CO - Consumido",
+      },
+    ],
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Isca roedores - Ratol / GS",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Limpeza de armazém > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Externo": "Limpeza estrutural",
+    "Interno": "Limpeza estrutural",
+    "Observações do técnico": "Texto 4",
+    "Plataforma": "Sim (BSP)",
+    "Tipo de limpeza": "Limpeza com ar forçado / varredura",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Limpeza de armazém",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Pulverização Manual > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Observação - Atividade Pulverização": "Texto 2",
+    "Produtos": "Bergard | Demand",
+    "Volume utilizado - ML": "11",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Pulverização Manual",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Retirada de ninhos > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Captura de ninhos": [
+      {
+        "Item": 1,
+        "Observação": "Texto 4",
+        "Quantidade Filhotes": "13",
+        "Quantidade Ovos": "12",
+        "Quantidade de ninhos removidos": "11",
+        "Remoção de ninhos": "Apenas remoção",
+      },
+    ],
+    "Data": "2026-03-12T14:05",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Retirada de ninhos",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Serviços Gerais > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Observação": "Texto 0",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Serviços Gerais",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Serviços de manutenção > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Externo": "Manutenção Predial",
+    "Interno": "Manutenção Predial",
+    "Observações do técnico": "Texto 4",
+    "Resultado final ": "Resolvido",
+    "Tipo de manutenção": "Portas, Janelas, Acessos, Alçapões",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Serviços de manutenção",
+  "unidadeCliente": "Unidade Norte",
+}
+`;
+
+exports[`toCreatePayload — Termonebulização > snapshot 1`] = `
+{
+  "areaSetor": "Armazém 2",
+  "assinaturaIds": [
+    "sig-1",
+    "sig-2",
+  ],
+  "cliente": undefined,
+  "dados": {
+    "Data": "2026-03-12T14:05",
+    "Produtos": "Bergard | Synper",
+    "Volume utilizado - ML": "11",
+  },
+  "dataFim": undefined,
+  "dataInicio": undefined,
+  "dataTratamento": "2026-03-12T17:05:00.000Z",
+  "empresa": "Agro Sul",
+  "formularioTitulo": "Registro de controle de pragas",
+  "fotos": [
+    {
+      "chave": "x.webp",
+      "contentType": "image/webp",
+      "nome": "x.webp",
+      "url": "https://cdn/x.webp",
+    },
+  ],
+  "lotes": undefined,
+  "lotesQuantidades": undefined,
+  "placaVeiculo": undefined,
+  "produto": undefined,
+  "quantidade": undefined,
+  "realizadoPor": "Ana Lima",
+  "tipoControle": "Termonebulização",
+  "unidadeCliente": "Unidade Norte",
+}
+`;

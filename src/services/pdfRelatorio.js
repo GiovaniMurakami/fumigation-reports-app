@@ -36,11 +36,6 @@ const formatDate = value => {
   return Number.isNaN(date.getTime()) ? textValue(value) : new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
 };
 
-const formatDateOnly = value => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? textValue(value) : new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(date);
-};
-
 const reportLots = item =>
   (Array.isArray(item.lotes) ? item.lotes : []).filter(lote => lote && lote !== item.numeroOs);
 

@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import * as Popover from "@radix-ui/react-popover";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { cn } from "../lib/cn";
+import { FOCUS_RING, INPUT_CLASS, POPOVER_SURFACE_CLASS } from "../styles/uiClasses";
+import { Tooltip } from "./ui/Tooltip";
+
+const CALENDAR_NAV_CLASS = `grid size-[34px] place-items-center rounded-sm text-tint transition-colors duration-150 hover:bg-fill ${FOCUS_RING}`;
 
 const pad = (value) => String(value).padStart(2, "0");
 
@@ -106,31 +113,27 @@ export function DateInput({
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => isoToDate(value) || new Date());
-  const containerRef = useRef(null);
+  const [synced, setSynced] = useState({ value, focused, open, withTime });
 
-  useEffect(() => {
-    if (!focused) setDisplayValue(isoToBrazilianDate(value));
-  }, [focused, value]);
-
-  useEffect(() => {
-    if (!withTime) return;
-    const nextTime = splitDateTimeValue(value).time;
-    setTimeValue(nextTime || "");
-  }, [value, withTime]);
-
-  useEffect(() => {
-    const selectedDate = isoToDate(value);
-    if (selectedDate && !open) setVisibleMonth(selectedDate);
-  }, [open, value]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const closeOnOutsideClick = (event) => {
-      if (!containerRef.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", closeOnOutsideClick);
-    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
-  }, [open]);
+  if (
+    synced.value !== value ||
+    synced.focused !== focused ||
+    synced.open !== open ||
+    synced.withTime !== withTime
+  ) {
+    const valueChanged = synced.value !== value;
+    setSynced({ value, focused, open, withTime });
+    if ((valueChanged || synced.focused !== focused) && !focused) {
+      setDisplayValue(isoToBrazilianDate(value));
+    }
+    if ((valueChanged || synced.withTime !== withTime) && withTime) {
+      setTimeValue(splitDateTimeValue(value).time || "");
+    }
+    if (valueChanged || synced.open !== open) {
+      const selectedDate = isoToDate(value);
+      if (selectedDate && !open) setVisibleMonth(selectedDate);
+    }
+  }
 
   const emitChange = (nextDate, nextTime = timeValue) => {
     onChange(combineDateTime(nextDate, nextTime, withTime));
@@ -179,9 +182,9 @@ export function DateInput({
   const days = calendarDays(visibleMonth);
 
   return (
-    <div className={`date-input ${withTime ? "with-time" : ""} ${open ? "is-open" : ""}`} ref={containerRef}>
-      <div className="date-input-row">
-        <div className="date-input-control">
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <div className={cn("grid grid-cols-1 items-center gap-2", withTime && "sm:grid-cols-[minmax(0,1.35fr)_minmax(110px,0.85fr)]")}>
+        <Popover.Anchor className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center overflow-hidden rounded-sm border border-line bg-control shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus-within:border-tint focus-within:shadow-focus has-[input[aria-invalid=true]]:border-danger has-[input:disabled]:bg-control-muted has-[input:disabled]:opacity-60">
           <input
             {...props}
             type="text"
@@ -190,6 +193,7 @@ export function DateInput({
             pattern="\d{2}/\d{2}/\d{4}"
             placeholder={placeholder}
             value={displayValue}
+            className="w-full min-w-0 bg-transparent px-3 py-2.5 text-[15px] leading-tight text-control-text outline-none placeholder:text-placeholder disabled:cursor-not-allowed"
             onFocus={() => setFocused(true)}
             onBlur={(event) => {
               setFocused(false);
@@ -197,59 +201,80 @@ export function DateInput({
             }}
             onChange={handleChange}
           />
-          <button
-            className="date-input-toggle"
-            type="button"
-            aria-label="Abrir calendário"
-            onClick={() => setOpen((current) => !current)}
-          >
-            Cal.
-          </button>
-        </div>
+          <Tooltip content={open ? "Fechar calendário" : "Abrir calendário"}>
+            <Popover.Trigger
+              aria-label={open ? "Fechar calendário" : "Abrir calendário"}
+              disabled={props.disabled}
+              className={cn(
+                "grid min-w-12 place-items-center self-stretch border-l border-line bg-control-muted text-tint transition-colors duration-150 hover:bg-fill disabled:pointer-events-none",
+                FOCUS_RING,
+                "focus-visible:-outline-offset-3",
+              )}
+            >
+              <CalendarDays aria-hidden="true" className="size-[18px]" />
+            </Popover.Trigger>
+          </Tooltip>
+        </Popover.Anchor>
         {withTime && (
           <input
-            className="date-time-input"
+            className={INPUT_CLASS}
             type="time"
             value={timeValue}
             aria-label="Horário"
+            disabled={props.disabled}
             onChange={handleTimeChange}
           />
         )}
       </div>
-      {open && (
-        <div className="date-calendar" role="dialog" aria-label="Calendário">
-          <div className="date-calendar-head">
-            <button type="button" aria-label="Mês anterior" onClick={() => moveMonth(-1)}>
-              &lt;
-            </button>
-            <b>{monthLabel(visibleMonth)}</b>
-            <button type="button" aria-label="Próximo mês" onClick={() => moveMonth(1)}>
-              &gt;
-            </button>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={8}
+          collisionPadding={8}
+          aria-label="Calendário"
+          className={cn(POPOVER_SURFACE_CLASS, "z-[80] w-[min(310px,calc(100vw-40px))] rounded-lg p-3")}
+        >
+          <div className="mb-2.5 grid grid-cols-[34px_minmax(0,1fr)_34px] items-center gap-2">
+            <Tooltip content="Mês anterior">
+              <button type="button" aria-label="Mês anterior" className={CALENDAR_NAV_CLASS} onClick={() => moveMonth(-1)}>
+                <ChevronLeft aria-hidden="true" className="size-4" />
+              </button>
+            </Tooltip>
+            <b className="truncate text-center text-sm font-extrabold first-letter:uppercase">{monthLabel(visibleMonth)}</b>
+            <Tooltip content="Próximo mês">
+              <button type="button" aria-label="Próximo mês" className={CALENDAR_NAV_CLASS} onClick={() => moveMonth(1)}>
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </button>
+            </Tooltip>
           </div>
-          <div className="date-calendar-weekdays" aria-hidden="true">
+          <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-tertiary-label" aria-hidden="true">
             {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => (
               <span key={day}>{day}</span>
             ))}
           </div>
-          <div className="date-calendar-grid">
-            {days.map((date, index) =>
-              date ? (
+          <div className="grid grid-cols-7 gap-1">
+            {days.map((date, index) => {
+              if (!date) return <span key={`empty-${index}`} />;
+              const selected = dateToIso(date) === selectedValue;
+              return (
                 <button
-                  className={dateToIso(date) === selectedValue ? "active" : ""}
                   key={dateToIso(date)}
                   type="button"
+                  aria-pressed={selected}
+                  className={cn(
+                    "aspect-square rounded-sm text-sm font-bold transition-colors duration-150",
+                    selected ? "bg-tint text-on-tint" : "text-label hover:bg-fill",
+                    FOCUS_RING,
+                  )}
                   onClick={() => selectDate(date)}
                 >
                   {date.getDate()}
                 </button>
-              ) : (
-                <span key={`empty-${index}`} />
-              ),
-            )}
+              );
+            })}
           </div>
-        </div>
-      )}
-    </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

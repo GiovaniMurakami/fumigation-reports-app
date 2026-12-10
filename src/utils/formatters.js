@@ -47,3 +47,19 @@ export const formatValue = (value) => {
   if (looksLikeDateTime(value)) return formatDate(value);
   return String(value);
 };
+
+/** dd/mm/aaaa for a calendar day ("YYYY-MM-DD" is read at local noon to avoid TZ shifts) or any date value. */
+export const formatCalendarDate = (value) => {
+  const raw = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return formatDateOnly(`${raw}T12:00:00`);
+  return formatDateOnly(value);
+};
+
+/** "01/02/2026 – 07/02/2026", a single date when both ends match, or "Sem data". */
+export const formatDateRange = (inicio, fim) => {
+  const start = formatCalendarDate(inicio);
+  const end = formatCalendarDate(fim);
+  if (!start && !end) return "Sem data";
+  if (start === end) return start;
+  return `${start} – ${end}`;
+};

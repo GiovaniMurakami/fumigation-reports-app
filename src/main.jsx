@@ -1,10 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import "./styles.css";
-import "./lotes.css";
-import "./apple-design.css";
-import "./theme-dark.css";
+import "./index.css";
 
 try {
   const saved = localStorage.getItem("biosafe-theme");

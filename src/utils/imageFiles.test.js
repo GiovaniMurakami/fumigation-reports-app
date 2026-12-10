@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it } from "vitest";
 import { coletarImagensDeEntrada, filtrarArquivosImagem } from "./imageFiles.js";
 
 const fakeFile = (type, size = 1024, name = "x") => ({ type, size, name });
