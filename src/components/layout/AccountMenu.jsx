@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { cn } from "../../lib/cn";
 import { FOCUS_RING } from "../../styles/uiClasses";
-import { IconButton } from "../ui";
+import { IconButton, Spinner } from "../ui";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEM_CLASS = cn(
@@ -29,9 +29,9 @@ function empresaResumo(usuario) {
 /**
  * Signed-in navigation: greeting, theme toggle, admin links and sign out.
  * Inline on ≥sm; collapses into an animated dropdown on small screens.
- * @param {{ usuario: object, onLogout: () => void }} props
+ * @param {{ usuario: object, loggingOut?: boolean, onLogout: () => void }} props
  */
-export function AccountMenu({ usuario, onLogout }) {
+export function AccountMenu({ usuario, loggingOut = false, onLogout }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const toggleRef = useRef(null);
@@ -103,14 +103,15 @@ export function AccountMenu({ usuario, onLogout }) {
         ) : null}
         <button
           type="button"
-          className={NAV_ITEM_CLASS}
+          className={cn(NAV_ITEM_CLASS, "disabled:opacity-55")}
+          disabled={loggingOut}
           onClick={() => {
             close();
             onLogout();
           }}
         >
-          <LogOut aria-hidden="true" className="size-4" />
-          Sair
+          {loggingOut ? <Spinner size="sm" /> : <LogOut aria-hidden="true" className="size-4" />}
+          {loggingOut ? "Saindo…" : "Sair"}
         </button>
       </nav>
       <ThemeToggle className="sm:hidden" />

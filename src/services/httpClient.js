@@ -1,4 +1,4 @@
-import { isAccessExpiringSoon, markSessionExpired } from "../context/session";
+import { isAccessExpiringSoon, localAccessExpiresAt, markSessionExpired } from "../context/session";
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
 
@@ -43,48 +43,119 @@ export function buildErrorMessage(data) {
   return errors || data?.mensagem || DEFAULT_ERROR_MESSAGE;
 }
 
-/** Persisted session (`{ token, refreshToken, usuario }`) in localStorage `fumigadoc.auth`. */
+const EMPTY_ACCESS = { token: null, expiresAt: null };
+/** Access token (JWT) lives only in this tab's memory; never persisted. */
+let access = EMPTY_ACCESS;
+
+function readStored() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) || "null");
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+const writeStored = ({ refreshToken, usuario }) => localStorage.setItem(storageKey, JSON.stringify({ refreshToken, usuario }));
+
+try {
+  const legacy = readStored();
+  if (legacy && "token" in legacy) writeStored(legacy);
+} catch {
+  /* private mode */
+}
+
+const storedUserId = (raw) => {
+  try {
+    return JSON.parse(raw || "null")?.usuario?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Session: localStorage `fumigadoc.auth` keeps only `{ refreshToken, usuario }`;
+ * `get()` adds the in-memory `token` (null until restored/refreshed in this tab).
+ */
 export const authStore = {
-  get: () => { try { return JSON.parse(localStorage.getItem(storageKey) || "null"); } catch { return null; } },
+  get: () => {
+    const stored = readStored();
+    return stored ? { ...stored, token: access.token } : null;
+  },
   set: (value) => {
-    localStorage.setItem(storageKey, JSON.stringify(value));
-    window.dispatchEvent(new CustomEvent(authChangedEvent, { detail: value }));
+    access = value?.token ? { token: value.token, expiresAt: localAccessExpiresAt(value.token) } : EMPTY_ACCESS;
+    writeStored(value);
+    window.dispatchEvent(new CustomEvent(authChangedEvent, { detail: authStore.get() }));
   },
   clear: () => {
+    access = EMPTY_ACCESS;
     localStorage.removeItem(storageKey);
     window.dispatchEvent(new CustomEvent(authChangedEvent, { detail: null }));
   },
   subscribe: (listener) => {
-    const handler = (event) => listener(event.detail ?? authStore.get());
-    window.addEventListener(authChangedEvent, handler);
-    window.addEventListener("storage", handler);
+    const onChange = (event) => listener(event.detail);
+    const onStorage = (event) => {
+      if (event.key !== null && event.key !== storageKey) return;
+      if (!event.newValue || storedUserId(event.newValue) !== storedUserId(event.oldValue)) access = EMPTY_ACCESS;
+      listener(authStore.get());
+    };
+    window.addEventListener(authChangedEvent, onChange);
+    window.addEventListener("storage", onStorage);
     return () => {
-      window.removeEventListener(authChangedEvent, handler);
-      window.removeEventListener("storage", handler);
+      window.removeEventListener(authChangedEvent, onChange);
+      window.removeEventListener("storage", onStorage);
     };
   },
 };
 
-let refreshPromise = null;
+const SESSION_INVALID_MESSAGE = "Sessão inválida ou expirada.";
+const REFRESH_LOCK = "fumigadoc.auth.refresh";
 
-async function refreshAuth() {
-  const auth = authStore.get();
-  if (!auth?.refreshToken) throw new Error("Sessão inválida ou expirada.");
-  if (!refreshPromise) {
-    refreshPromise = fetch(`${apiBaseUrl}/auth/refresh`, {
+/** 4xx (except 429) from /auth/refresh: the refresh token is no longer accepted. */
+const isSessionRejected = (error) => error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429;
+
+async function postRefresh(retried = false) {
+  const refreshToken = readStored()?.refreshToken;
+  if (!refreshToken) throw new ApiError(SESSION_INVALID_MESSAGE, { status: 401 });
+  let response;
+  try {
+    response = await fetch(`${apiBaseUrl}/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken: auth.refreshToken }),
-    })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.mensagem || "Sessão inválida ou expirada.");
-        authStore.set(data);
-        return data;
-      })
+      body: JSON.stringify({ refreshToken }),
+    });
+  } catch {
+    throw new ApiError(NETWORK_ERROR_MESSAGE, { status: 0 });
+  }
+  const data = await response.json().catch(() => ({}));
+  if (response.ok) {
+    authStore.set(data);
+    return authStore.get();
+  }
+  // Refresh tokens rotate: another tab may have used this one while the request was in flight.
+  const current = readStored()?.refreshToken;
+  if (!retried && current && current !== refreshToken) return postRefresh(true);
+  throw new ApiError(data.mensagem || SESSION_INVALID_MESSAGE, { status: response.status, mensagem: data.mensagem || "", data });
+}
+
+/** Serializes refreshes across tabs (Web Locks) so two tabs never spend the same rotating refresh token. */
+const withRefreshLock = (task) => (globalThis.navigator?.locks?.request ? navigator.locks.request(REFRESH_LOCK, task) : task());
+
+let refreshPromise = null;
+
+/**
+ * Exchanges the stored refresh token for a new session. Concurrent callers share
+ * one request. Clears the session only when the API rejects the refresh token
+ * (network/5xx errors keep it so a later request can retry).
+ */
+function refreshAuth() {
+  if (!refreshPromise) {
+    refreshPromise = withRefreshLock(() => postRefresh())
       .catch((error) => {
-        markSessionExpired();
-        authStore.clear();
+        if (isSessionRejected(error)) {
+          markSessionExpired();
+          authStore.clear();
+        }
         throw error;
       })
       .finally(() => {
@@ -94,11 +165,13 @@ async function refreshAuth() {
   return refreshPromise;
 }
 
-/** Refreshes the access token when it is about to expire. Resolves to the session or null. */
+/**
+ * Makes sure this tab has a usable access token: refreshes when it is missing
+ * (page load) or about to expire. Resolves to the session or null (signed out).
+ */
 export async function ensureFreshAuth() {
-  const auth = authStore.get();
-  if (!auth?.token) return null;
-  if (!isAccessExpiringSoon(auth.token)) return auth;
+  if (!readStored()?.refreshToken) return null;
+  if (access.token && !isAccessExpiringSoon(access.token, undefined, access.expiresAt)) return authStore.get();
   return refreshAuth();
 }
 
@@ -110,18 +183,18 @@ async function send(path, options = {}, authenticated = true) {
       /* 401 path below */
     }
   }
-  const auth = authStore.get();
+  const token = authenticated ? access.token : null;
   const headers = { ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...options.headers };
-  if (authenticated && auth?.token) headers.Authorization = `Bearer ${auth.token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
     response = await fetch(`${apiBaseUrl}${path}`, { ...options, headers });
   } catch {
     throw new ApiError(NETWORK_ERROR_MESSAGE, { status: 0 });
   }
-  if (response.status === 204) return { response, data: null };
+  if (response.status === 204) return { response, data: null, token };
   const data = await response.json().catch(() => ({}));
-  return { response, data };
+  return { response, data, token };
 }
 
 /**
@@ -133,16 +206,17 @@ async function send(path, options = {}, authenticated = true) {
  * @throws {ApiError}
  */
 export async function request(path, options = {}, authenticated = true, retryRefresh = true) {
-  const { response, data } = await send(path, options, authenticated);
+  const { response, data, token } = await send(path, options, authenticated);
   if (response.ok) return data;
   if (response.status === 401 && authenticated && retryRefresh) {
-    try {
-      await refreshAuth();
-      return request(path, options, authenticated, false);
-    } catch {
-      markSessionExpired();
-      authStore.clear();
-    }
+    // Another request may already have renewed the token this one was sent with.
+    const renewed = access.token && access.token !== token
+      ? true
+      : await refreshAuth().then(() => true, (error) => {
+        if (!isSessionRejected(error)) throw error;
+        return false;
+      });
+    if (renewed) return request(path, options, authenticated, false);
   }
   if (response.status === 401 && authenticated) {
     markSessionExpired();
