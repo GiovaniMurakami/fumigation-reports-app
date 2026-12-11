@@ -5,6 +5,7 @@ import { createInitialValues, MESSAGES } from "../../../domain/relatorio";
 import { listarClientes, listarFuncionarios, obterCadastrosGlobais } from "../../../services/cadastrosApi";
 import { listarEmpresas } from "../../../services/empresasApi";
 import { listarEstoqueDisponivel } from "../../../services/estoqueApi";
+import { authStore } from "../../../services/httpClient";
 import { renderUi } from "../../../test/render";
 import { ReportForm } from "./ReportForm";
 
@@ -19,7 +20,7 @@ vi.mock("../../../services/estoqueApi", () => ({ listarEstoqueDisponivel: vi.fn(
 const EMPRESA = { id: "e1", nome: "Agro Sul", unidades: ["Unidade Norte"], areasSetores: ["Armazém 2"] };
 
 function loginAs(usuario) {
-  localStorage.setItem("fumigadoc.auth", JSON.stringify({ token: "t", refreshToken: "r", usuario }));
+  authStore.set({ token: "t", refreshToken: "r", usuario });
 }
 
 function renderForm(props = {}) {
@@ -35,6 +36,7 @@ function renderForm(props = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  authStore.clear();
   listarEmpresas.mockResolvedValue({ itens: [EMPRESA] });
   listarFuncionarios.mockResolvedValue({ itens: [{ id: "f1", nome: "Ana Lima" }] });
   listarClientes.mockResolvedValue({ itens: [{ id: "c1", nome: "Cooperativa" }] });
@@ -122,11 +124,12 @@ describe("ReportForm (create)", () => {
   });
 
   it("restores a saved draft and discards it on request", async () => {
+    loginAs({ id: "u1", nome: "Bia", role: "admin" });
     const draftValues = {
       ...createInitialValues({ empresa: "Agro Sul", tipoControle: "Captura de pombos" }),
       quantidadeCapturado: "7",
     };
-    localStorage.setItem("fumigadoc.draft.relatorio.teste", JSON.stringify({ value: draftValues, savedAt: "2026-12-10T13:00:00.000Z" }));
+    localStorage.setItem("fumigadoc.draft.u.u1.relatorio.teste", JSON.stringify({ value: draftValues, savedAt: "2026-12-10T13:00:00.000Z" }));
     const { user } = renderForm();
 
     expect(screen.getByText("Rascunho restaurado")).toBeInTheDocument();
@@ -135,6 +138,22 @@ describe("ReportForm (create)", () => {
     await user.click(screen.getByRole("button", { name: "Descartar" }));
     expect(screen.queryByText("Rascunho restaurado")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Quantidade capturado")).not.toBeInTheDocument();
+    expect(localStorage.getItem("fumigadoc.draft.u.u1.relatorio.teste")).toBeNull();
+  });
+
+  it("ignores drafts saved by another user or before drafts were scoped", () => {
+    loginAs({ id: "u2", nome: "Caio", role: "admin" });
+    const draftValues = {
+      ...createInitialValues({ empresa: "Agro Sul", tipoControle: "Captura de pombos" }),
+      quantidadeCapturado: "7",
+    };
+    const saved = JSON.stringify({ value: draftValues, savedAt: "2026-12-10T13:00:00.000Z" });
+    localStorage.setItem("fumigadoc.draft.u.u1.relatorio.teste", saved);
+    localStorage.setItem("fumigadoc.draft.relatorio.teste", saved);
+    renderForm();
+
+    expect(screen.queryByText("Rascunho restaurado")).not.toBeInTheDocument();
+    expect(localStorage.getItem("fumigadoc.draft.u.u1.relatorio.teste")).toBe(saved);
     expect(localStorage.getItem("fumigadoc.draft.relatorio.teste")).toBeNull();
   });
 

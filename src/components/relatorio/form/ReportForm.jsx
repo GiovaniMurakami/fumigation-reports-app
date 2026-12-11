@@ -21,7 +21,7 @@ import {
   useFuncionarios,
   useUploadFotos,
 } from "../../../hooks";
-import { DRAFT_PREFIX } from "../../../hooks/useDraft";
+import { DRAFT_PREFIX, userDraftKey } from "../../../hooks/useDraft";
 import { focusField, prefersReducedMotion } from "../../../lib/focus";
 import { nowDateTimeInputValue } from "../../../utils/dateTime";
 import { Button, ConfirmDialog, ErrorSummary, FormProgress, FormSection, InlineAlert, useToast } from "../../ui";
@@ -55,8 +55,8 @@ function singleEmpresa(usuario) {
   return empresas.length === 1 ? empresas[0] : "";
 }
 
-function createDefaults(lockedEmpresa) {
-  const prefs = readPreferences();
+function createDefaults(lockedEmpresa, userId) {
+  const prefs = readPreferences(userId);
   const tipoControle = TIPOS_CONTROLE.includes(prefs.tipoControle) ? prefs.tipoControle : "";
   const values = createInitialValues({ empresa: lockedEmpresa || prefs.empresa, tipoControle });
   values.dataTratamento = nowDateTimeInputValue();
@@ -91,7 +91,7 @@ const names = (list) => list.map((item) => item?.nome).filter(Boolean);
  * @param {"create"|"edit"} [props.mode="create"]
  * @param {Record<string, any>} [props.initialValues] - edit: `fromReport(report)`; create: defaults are built when omitted
  * @param {object} [props.originalReport] - edit: report as loaded (baseline for the PATCH diff)
- * @param {string} props.draftKey - localStorage draft key (one per mode/report)
+ * @param {string} props.draftKey - localStorage draft key (one per mode/report; scoped by user id here)
  * @param {(values: Record<string, any>, extra: { fotos: object[] }) => Promise<any>} props.onSubmit -
  *   called with valid values (effective empresa applied) and the uploaded photo descriptors
  * @param {(result: any) => void} [props.onSubmitted] - after `onSubmit` resolved and the draft was cleared
@@ -115,13 +115,15 @@ export function ReportForm({
   const { toast } = useToast();
   const session = useAuth();
   const lockedEmpresa = singleEmpresa(session?.auth?.usuario);
+  const userId = session?.auth?.usuario?.id;
+  const scopedDraftKey = userDraftKey(userId, draftKey);
   const [original] = useState(() => originalReport ?? null);
-  const [baseline] = useState(() => initialValues ?? createDefaults(lockedEmpresa));
-  const [restoredDraft] = useState(() => readDraft(draftKey, (value) => (
+  const [baseline] = useState(() => initialValues ?? createDefaults(lockedEmpresa, userId));
+  const [restoredDraft] = useState(() => readDraft(scopedDraftKey, (value) => (
     isEdit ? Boolean(original) && !isPatchEmpty(toPatchPayload(value, original), original) : hasUserContent(value)
   )));
   const [draftAlert, setDraftAlert] = useState(Boolean(restoredDraft));
-  const draft = useDraft(draftKey, baseline, { autoRestore: Boolean(restoredDraft) });
+  const draft = useDraft(scopedDraftKey, baseline, { autoRestore: Boolean(restoredDraft) });
   const { value: values, setValue: setValues } = draft;
   const effective = useMemo(() => effectiveValues(values, isEdit ? "" : lockedEmpresa), [values, isEdit, lockedEmpresa]);
   const tipo = effective.tipoControle;
@@ -174,7 +176,7 @@ export function ReportForm({
     if (!effective.empresa || !effective.tipoControle || isCarregamento(effective.tipoControle)) return;
     const empresa = empresas.find((item) => item.nome === effective.empresa);
     const visible = new Set(getIdentificacaoFields(effective.tipoControle).map((field) => field.id));
-    const patch = contextDefaults(effective, {
+    const patch = contextDefaults(userId, effective, {
       realizadoPor: tecnicos,
       unidadeCliente: empresa?.unidades || [],
       areaSetor: empresa?.areasSetores || [],
@@ -185,7 +187,7 @@ export function ReportForm({
       ...current,
       ...Object.fromEntries(entries.filter(([id]) => !current[id])),
     }));
-  }, [isEdit, optionsReady, effective, empresas, tecnicos, lockedEmpresa, restoredDraft, setValues]);
+  }, [isEdit, optionsReady, effective, empresas, tecnicos, lockedEmpresa, restoredDraft, setValues, userId]);
 
   const clearFieldError = useCallback((id) => {
     setApiErrors((current) => withoutFieldErrors(current, id));
@@ -205,14 +207,14 @@ export function ReportForm({
     if (empresa === values.empresa) return;
     setValues((current) => changeEmpresa(current, empresa));
     ["empresa", "unidadeCliente", "areaSetor", "assinaturaIds"].forEach(clearFieldError);
-    if (!isEdit) savePreferences({ empresa });
+    if (!isEdit) savePreferences(userId, { empresa });
   };
 
   const applyTipo = (next) => {
     setValues((current) => changeTipoControle(current, next));
     setApiErrors({});
     setPendingTipo(null);
-    if (!isEdit) savePreferences({ tipoControle: next });
+    if (!isEdit) savePreferences(userId, { tipoControle: next });
     window.requestAnimationFrame?.(() => {
       document.getElementById(SECTION_IDS.identificacao)?.scrollIntoView?.({
         behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -279,7 +281,7 @@ export function ReportForm({
         return;
       }
       const result = await onSubmit(effective, { fotos: upload.fotos });
-      if (!isEdit) rememberContext(effective);
+      if (!isEdit) rememberContext(userId, effective);
       bypassLeaveRef.current = true;
       draft.clear();
       setDraftAlert(false);
