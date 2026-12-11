@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthCardHeader, AuthShell } from "../components/auth/AuthShell";
 import { ResetPasswordForm } from "../components/auth/ResetPasswordForm";
@@ -10,10 +10,14 @@ import { LINK_CLASS } from "../styles/uiClasses";
 export function RedefinirSenha() {
   const { auth } = useAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const token = String(params.get("token") || "").trim();
+  const [params, setParams] = useSearchParams();
+  const [token] = useState(() => String(params.get("token") || "").trim());
   const redirectTimer = useRef(null);
   useEffect(() => () => window.clearTimeout(redirectTimer.current), []);
+  // Keeps the reset token out of the address bar, history and Referer.
+  useEffect(() => {
+    if (params.has("token")) setParams({}, { replace: true });
+  }, [params, setParams]);
 
   if (auth) return <Navigate to="/" replace />;
 
