@@ -20,7 +20,7 @@ export const listarDiarios = ({ lote = "", dataOs = "", tipoControle = "Carregam
   request(`/relatorios/diarios${queryString({ lote, dataOs, tipoControle })}`);
 
 /** GET /relatorios/:id */
-export const buscar = (id) => request(`/relatorios/${id}`);
+export const buscar = (id) => request(`/relatorios/${encodeURIComponent(id)}`);
 /** POST /relatorios */
 export const criar = (body) => request("/relatorios", jsonBody("POST", body));
 /** PATCH /relatorios/:id (always send `fotos`: the API resets them to [] when omitted). */
@@ -28,7 +28,7 @@ export const atualizar = (id, body) => request(`/relatorios/${encodeURIComponent
 /** DELETE /relatorios/:id (soft delete, purged after 7 days) */
 export const excluir = (id) => request(`/relatorios/${encodeURIComponent(id)}`, { method: "DELETE" });
 /** POST /relatorios/:id/compartilhar -> `{ token, url, ... }` */
-export const compartilhar = (id) => request(`/relatorios/${id}/compartilhar`, { method: "POST" });
+export const compartilhar = (id) => request(`/relatorios/${encodeURIComponent(id)}/compartilhar`, { method: "POST" });
 /** DELETE /relatorios/:id/compartilhar */
 export const revogarCompartilhamento = (id) =>
   request(`/relatorios/${encodeURIComponent(id)}/compartilhar`, { method: "DELETE" });

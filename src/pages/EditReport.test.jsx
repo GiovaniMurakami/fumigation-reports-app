@@ -6,6 +6,7 @@ import { AuthProvider } from "../context/AuthContext";
 import { listarClientes, listarFuncionarios, obterCadastrosGlobais } from "../services/cadastrosApi";
 import { listarEmpresas } from "../services/empresasApi";
 import { listarEstoqueDisponivel } from "../services/estoqueApi";
+import { authStore } from "../services/httpClient";
 import { atualizar, buscar } from "../services/relatoriosApi";
 import { renderUi } from "../test/render";
 import { EditReport } from "./EditReport";
@@ -44,7 +45,7 @@ const REPORT = {
 };
 
 function renderEdit() {
-  localStorage.setItem("fumigadoc.auth", JSON.stringify({ token: "t", refreshToken: "r", usuario: { nome: "Admin", role: "admin" } }));
+  authStore.set({ token: "t", refreshToken: "r", usuario: { id: "u1", nome: "Admin", role: "admin" } });
   const router = createMemoryRouter(
     [
       { path: "/relatorios/:id/editar", element: <EditReport /> },
@@ -64,6 +65,7 @@ function renderEdit() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  authStore.clear();
   buscar.mockResolvedValue(REPORT);
   listarEmpresas.mockResolvedValue({ itens: [{ id: "e1", nome: "Agro Sul", unidades: [], areasSetores: [] }] });
   listarFuncionarios.mockResolvedValue({ itens: [] });

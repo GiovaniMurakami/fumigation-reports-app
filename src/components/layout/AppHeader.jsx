@@ -7,9 +7,9 @@ import { ThemeToggle } from "./ThemeToggle";
 
 /**
  * Sticky top bar.
- * @param {{ usuario?: object|null, onLogout: () => void }} props
+ * @param {{ usuario?: object|null, loggingOut?: boolean, onLogout: () => void }} props
  */
-export function AppHeader({ usuario, onLogout }) {
+export function AppHeader({ usuario, loggingOut = false, onLogout }) {
   return (
     <header
       className="sticky top-0 z-30 border-b border-separator bg-sticky backdrop-blur-xl backdrop-saturate-150"
@@ -18,7 +18,7 @@ export function AppHeader({ usuario, onLogout }) {
         <NavLink to="/" aria-label="BioSafe Pest — início" className={cn("rounded-md", FOCUS_RING)}>
           <Brand />
         </NavLink>
-        {usuario ? <AccountMenu usuario={usuario} onLogout={onLogout} /> : <ThemeToggle />}
+        {usuario ? <AccountMenu usuario={usuario} loggingOut={loggingOut} onLogout={onLogout} /> : <ThemeToggle />}
       </div>
     </header>
   );

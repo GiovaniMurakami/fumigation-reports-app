@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export const DRAFT_PREFIX = "fumigadoc.draft.";
 
+/** Draft key scoped to a user (`u.<id>.<key>`) so drafts never leak between accounts on a shared device. */
+export const userDraftKey = (userId, key) => `u.${userId || "anon"}.${key}`;
+
 function readDraft(storageKey) {
   try {
     const raw = localStorage.getItem(storageKey);
@@ -23,7 +26,7 @@ function removeDraft(storageKey) {
 
 /**
  * Form state persisted to localStorage (`fumigadoc.draft.<key>`), JSON only
- * (do not put File objects in it).
+ * (do not put File objects in it). Scope `key` with `userDraftKey`.
  *
  * A draft found on mount is exposed as `savedDraft` and NOT applied until
  * `restore()` (unless `autoRestore`). Edits via `setValue` are saved after

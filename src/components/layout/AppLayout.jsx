@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { OfflineBanner } from "../ui";
@@ -11,13 +12,17 @@ import { AppHeader } from "./AppHeader";
 export function AppLayout({ children }) {
   const { auth, logout } = useAuth();
   const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
   return (
     <div className="min-h-dvh">
       <OfflineBanner />
       <AppHeader
         usuario={auth?.usuario}
-        onLogout={() => {
-          logout();
+        loggingOut={loggingOut}
+        onLogout={async () => {
+          if (loggingOut) return;
+          setLoggingOut(true);
+          await logout();
           navigate("/login");
         }}
       />

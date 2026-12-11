@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DRAFT_PREFIX, useDraft } from "./useDraft";
+import { DRAFT_PREFIX, useDraft, userDraftKey } from "./useDraft";
 
 const KEY = `${DRAFT_PREFIX}novo`;
 const stored = () => JSON.parse(localStorage.getItem(KEY));
@@ -55,6 +55,11 @@ describe("useDraft", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(result.current.value).toEqual({ produto: "" });
+  });
+
+  it("userDraftKey scopes keys by user id", () => {
+    expect(userDraftKey("u1", "relatorio.novo")).toBe("u.u1.relatorio.novo");
+    expect(userDraftKey("u2", "relatorio.novo")).not.toBe(userDraftKey("u1", "relatorio.novo"));
   });
 
   it("ignores corrupt storage", () => {
