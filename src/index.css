@@ -4,7 +4,7 @@
 
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-  --font-display: Outfit, -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  --font-display: "Outfit Variable", Outfit, -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
 
   --color-canvas: #f2f4f2;
   --color-surface: #ffffff;
