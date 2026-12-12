@@ -52,7 +52,15 @@ export function Dashboard() {
       />
     );
   } else if (state.view === VIEWS.weeks) {
-    panel = <WeeklyView filters={state.filters} />;
+    panel = (
+      <WeeklyView
+        filters={state.filters}
+        tipoControle={state.dailyTipo}
+        onTipoChange={state.selectDailyTipo}
+        canWrite={canWrite}
+        tiposControle={tiposControle}
+      />
+    );
   } else {
     panel = <FolderOverview filters={state.filters} tiposControle={tiposControle} onOpenFolder={state.openFolder} />;
   }

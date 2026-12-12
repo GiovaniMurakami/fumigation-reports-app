@@ -4,6 +4,7 @@ import {
   buildDailyGroups,
   buildDailyShare,
   buildOverviewFolders,
+  buildWeeklyGroups,
   buildWeeklyShare,
   consolidateWeekTipos,
   countLabel,
@@ -106,11 +107,17 @@ describe("weekly", () => {
     empresas: [
       {
         clientes: [
-          { tipos: [{ tipoControle: "Fumigação", total: 2, itens: [{ id: "b", numeroOs: "OS-2" }, { id: "a", numeroOs: "OS-1" }] }] },
-          { tipos: [
-            { tipoControle: "Fumigação", total: 1, itens: [{ id: "a", numeroOs: "OS-1" }] },
-            { tipoControle: "Carregamento", total: 1, itens: [{ id: "c" }] },
-          ] },
+          {
+            cliente: "Água Branca",
+            tipos: [{ tipoControle: "Fumigação", total: 2, itens: [{ id: "b", numeroOs: "OS-2" }, { id: "a", numeroOs: "OS-1" }] }],
+          },
+          {
+            cliente: "Zeta Grãos",
+            tipos: [
+              { tipoControle: "Fumigação", total: 1, itens: [{ id: "a", numeroOs: "OS-1" }] },
+              { tipoControle: "Carregamento", total: 1, itens: [{ id: "c" }] },
+            ],
+          },
         ],
       },
     ],
@@ -123,18 +130,45 @@ describe("weekly", () => {
     ]);
   });
 
-  it("builds the weekly package payloads and messages", () => {
-    const [tipo] = consolidateWeekTipos(semana);
-    const share = buildWeeklyShare(semana, tipo);
-    expect(share.key).toBe("2026-W50::Fumigação");
+  it("maps weeks into client groups for one type", () => {
+    const [group] = buildWeeklyGroups([semana], "Fumigação");
+    expect(group).toMatchObject({
+      key: "2026-W50",
+      weekKey: "2026-W50",
+      label: "07/12/2026 – 13/12/2026",
+      tipoControle: "Fumigação",
+      totalReports: 3,
+    });
+    expect(group.clientes.map((cliente) => ({ chave: cliente.chave, total: cliente.total }))).toEqual([
+      { chave: "Água Branca", total: 2 },
+      { chave: "Zeta Grãos", total: 1 },
+    ]);
+    expect(buildWeeklyGroups([semana], "Carregamento")).toHaveLength(1);
+    expect(buildWeeklyGroups([semana], "Inexistente")).toEqual([]);
+  });
+
+  it("builds the weekly package payloads and messages for selected clients", () => {
+    const [group] = buildWeeklyGroups([semana], "Fumigação");
+    const share = buildWeeklyShare(group, ["Água Branca"], "Fumigação");
+    expect(share.key).toBe("2026-W50::sel");
     expect(share.shareParams).toEqual({
-      weekKey: "2026-W50", inicio: "2026-12-07", fim: "2026-12-13", tipoControle: "Fumigação", relatorioIds: ["a", "b"],
+      weekKey: "2026-W50",
+      inicio: "2026-12-07",
+      fim: "2026-12-13",
+      tipoControle: "Fumigação",
+      cliente: "Água Branca",
+      relatorioIds: ["b", "a"],
     });
-    expect(share.revokeParams).toEqual({ weekKey: "2026-W50", tipoControle: "Fumigação" });
+    expect(share.revokeParams).toEqual({ weekKey: "2026-W50", tipoControle: "Fumigação", cliente: "Água Branca" });
     expect(share.messages("https://x/p", 2)).toEqual({
-      texto: "Fumigação — Bio Safe Pest\nSemana: 07/12/2026 – 13/12/2026\nTotal: 2 relatórios\n\nPacote: https://x/p",
-      whatsapp: "*Fumigação — Bio Safe Pest*\n\n*Semana:* 07/12/2026 – 13/12/2026\n*Total:* 2 relatórios\n\n*Pacote completo:* https://x/p",
+      texto: "Fumigação — Água Branca — Bio Safe Pest\nSemana: 07/12/2026 – 13/12/2026\nTotal: 2 relatórios\nPacote: https://x/p",
+      whatsapp: "*Fumigação — Água Branca — Bio Safe Pest*\n*Semana:* 07/12/2026 – 13/12/2026\n*Total:* 2 relatórios\n*Pacote completo:* https://x/p",
     });
+
+    const multi = buildWeeklyShare(group, ["Zeta Grãos", "Água Branca"], "Fumigação");
+    expect(multi.shareParams.weekKey).toBe("2026-W50:sel:agua-branca+zeta-graos");
+    expect(multi.shareParams.cliente).toBe("");
+    expect(multi.messages("https://x/p", 3).texto).toContain("Clientes: Água Branca, Zeta Grãos");
   });
 });
 

@@ -142,6 +142,44 @@ export const weekRangeLabel = (inicio, fim) => {
   return `${start} – ${end}`;
 };
 
+/**
+ * Flattens week → empresa → cliente → tipo into client buckets for one service type
+ * (same shape as a day group, so DailyGroup / ClientSelector can be reused).
+ */
+export function buildWeeklyGroups(semanas = [], tipoControle) {
+  const alvo = tipoLabel(tipoControle);
+  return (semanas || []).flatMap((semana) => {
+    const clientesMap = new Map();
+    for (const empresa of semana?.empresas || []) {
+      for (const cliente of empresa.clientes || []) {
+        const nome = String(cliente.cliente || "").trim() || "Sem cliente";
+        for (const tipo of cliente.tipos || []) {
+          if (tipoLabel(tipo.tipoControle) !== alvo) continue;
+          const atual = clientesMap.get(nome) || { chave: nome, label: nome, total: 0, itens: [] };
+          for (const item of tipo.itens || []) {
+            if (!item?.id || atual.itens.some((existente) => existente.id === item.id)) continue;
+            atual.itens.push({ id: item.id, numeroOs: item.numeroOs || "" });
+          }
+          atual.total = atual.itens.length;
+          clientesMap.set(nome, atual);
+        }
+      }
+    }
+    const clientes = [...clientesMap.values()].sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+    if (!clientes.length) return [];
+    return [{
+      key: semana.weekKey,
+      weekKey: semana.weekKey,
+      label: weekRangeLabel(semana.inicio, semana.fim),
+      inicio: semana.inicio || "",
+      fim: semana.fim || "",
+      tipoControle: alvo,
+      totalReports: clientes.reduce((sum, cliente) => sum + cliente.itens.length, 0),
+      clientes,
+    }];
+  });
+}
+
 /** Flattens week → empresa → cliente → tipo into week → tipo (totals + unique O.S.). */
 export function consolidateWeekTipos(semana) {
   const mapa = new Map();
@@ -167,7 +205,10 @@ export function consolidateWeekTipos(semana) {
     .sort((a, b) => b.total - a.total || a.tipoControle.localeCompare(b.tipoControle, "pt-BR"));
 }
 
-export const weeklyTotal = (semanas = []) => semanas.reduce((sum, semana) => sum + (Number(semana.total) || 0), 0);
+export const weeklyTotal = (groupsOrSemanas = []) => groupsOrSemanas.reduce(
+  (sum, item) => sum + (Number(item.totalReports ?? item.total) || 0),
+  0,
+);
 
 /** Maps the `/diarios` response into day groups with consolidated client buckets. */
 export function buildDailyGroups(dias = [], tipoControle) {
@@ -269,40 +310,42 @@ export function buildDailyShare(group, clientesSelecionados, tipoControle) {
   };
 }
 
-/** Share descriptor for one control type within a week. */
-export function buildWeeklyShare(semana, tipo) {
-  const relatorioIds = (Array.isArray(tipo.itens) ? tipo.itens : []).filter((item) => item?.id).map((item) => item.id);
-  const nome = tipo.tipoControle || "Relatório de controle de pragas";
-  const periodo = weekRangeLabel(semana.inicio, semana.fim);
+/** Share descriptor for a week + selected clients (same package rules as daily). */
+export function buildWeeklyShare(group, clientesSelecionados, tipoControle) {
+  const { unicos, weekKey, cliente } = dailyPackageKey(group, clientesSelecionados);
+  const relatorioIds = group.clientes
+    .filter((bucket) => clientesSelecionados.includes(bucket.chave))
+    .flatMap((bucket) => bucket.itens)
+    .filter((item) => item?.id)
+    .map((item) => item.id);
+  const titulo = unicos.length === 1 ? `${tipoControle} — ${unicos[0]}` : `${tipoControle} — ${unicos.length} clientes`;
+  const periodo = group.label;
+  const multi = unicos.length > 1;
   return {
-    key: `${semana.weekKey}::${tipo.tipoControle}`,
+    key: `${group.weekKey}::sel`,
     relatorioIds,
-    emptyError: "Nenhum relatório para compartilhar neste tipo.",
-    shareParams: {
-      weekKey: semana.weekKey,
-      inicio: semana.inicio || "",
-      fim: semana.fim || "",
-      tipoControle: tipo.tipoControle,
-      relatorioIds,
-    },
-    revokeParams: { weekKey: semana.weekKey, tipoControle: tipo.tipoControle },
-    unit: weeklyUnit,
+    emptyError: `Selecione ao menos um cliente com ${dailyUnit(tipoControle, 1)}.`,
+    shareParams: { weekKey, inicio: group.inicio || "", fim: group.fim || "", tipoControle, cliente, relatorioIds },
+    revokeParams: { weekKey, tipoControle, cliente },
+    unit: (total) => dailyUnit(tipoControle, total),
     messages: (url, total) => ({
       texto: [
-        `${nome} — Bio Safe Pest`,
+        `${titulo} — Bio Safe Pest`,
         `Semana: ${periodo}`,
-        `Total: ${total} ${weeklyUnit(total)}`,
+        multi ? `Clientes: ${unicos.join(", ")}` : "",
+        `Total: ${total} ${dailyUnit(tipoControle, total)}`,
         "",
         `Pacote: ${url}`,
-      ].join("\n"),
+      ].filter(Boolean).join("\n"),
       whatsapp: [
-        `*${nome} — Bio Safe Pest*`,
+        `*${titulo} — Bio Safe Pest*`,
         "",
         `*Semana:* ${periodo}`,
-        `*Total:* ${total} ${weeklyUnit(total)}`,
+        multi ? `*Clientes:* ${unicos.join(", ")}` : "",
+        `*Total:* ${total} ${dailyUnit(tipoControle, total)}`,
         "",
         `*Pacote completo:* ${url}`,
-      ].join("\n"),
+      ].filter(Boolean).join("\n"),
     }),
   };
 }

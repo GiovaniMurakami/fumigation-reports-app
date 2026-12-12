@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "../../pages/Dashboard";
@@ -56,8 +56,22 @@ const SEMANAIS = {
       weekKey: "2026-W50",
       inicio: "2026-12-07",
       fim: "2026-12-13",
-      total: 2,
-      empresas: [{ clientes: [{ tipos: [{ tipoControle: "Fumigação", total: 2, itens: [{ id: "r2", numeroOs: "OS-2" }, { id: "r1", numeroOs: "OS-1" }] }] }] }],
+      total: 3,
+      empresas: [{
+        clientes: [
+          {
+            cliente: "Água Branca",
+            tipos: [
+              { tipoControle: "Carregamento", total: 1, itens: [{ id: "c1", numeroOs: "OS-C1" }] },
+              { tipoControle: "Fumigação", total: 2, itens: [{ id: "r2", numeroOs: "OS-2" }, { id: "r1", numeroOs: "OS-1" }] },
+            ],
+          },
+          {
+            cliente: "Zeta Grãos",
+            tipos: [{ tipoControle: "Fumigação", total: 1, itens: [{ id: "r3", numeroOs: "OS-3" }] }],
+          },
+        ],
+      }],
     },
   ],
 };
@@ -102,6 +116,7 @@ describe("Dashboard", () => {
     expect(relatoriosApi.listarSemanais).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("tab", { name: "Por semana" }));
+    expect(await screen.findByRole("heading", { name: "Carregamento por semana" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /07\/12\/2026 – 13\/12\/2026/ })).toBeInTheDocument();
     expect(relatoriosApi.listarSemanais).toHaveBeenCalledWith({});
   });
@@ -191,14 +206,19 @@ describe("Dashboard", () => {
     expect(screen.queryByRole("button", { name: "Copiar pacote" })).not.toBeInTheDocument();
   });
 
-  it("shares and revokes a weekly package", async () => {
+  it("shares and revokes a weekly package for selected clients", async () => {
     vi.spyOn(window, "open").mockReturnValue({});
     const { user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Por semana" }));
-    await user.click(await screen.findByRole("button", { name: /^Fumigação/ }));
-    const chips = screen.getByRole("list", { name: "Ordens de serviço de Fumigação" });
-    expect(within(chips).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/relatorios/r1", "/relatorios/r2"]);
+    expect(await screen.findByRole("heading", { name: "Carregamento por semana" })).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /Fumigação/ }));
+    expect(await screen.findByRole("heading", { name: "Fumigação por semana" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Água Branca" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Zeta Grãos" })).toBeInTheDocument();
 
+    const copy = screen.getByRole("button", { name: "Copiar pacote" });
+    expect(copy).toBeDisabled();
+    await user.click(screen.getByRole("checkbox", { name: "Água Branca" }));
     await user.click(screen.getByRole("button", { name: "WhatsApp" }));
     expect(await screen.findByText("Pacote com 2 relatórios enviado ao WhatsApp.")).toBeInTheDocument();
     expect(pacotesApi.compartilharPacoteSemanal).toHaveBeenCalledWith({
@@ -206,21 +226,25 @@ describe("Dashboard", () => {
       inicio: "2026-12-07",
       fim: "2026-12-13",
       tipoControle: "Fumigação",
-      relatorioIds: ["r1", "r2"],
+      cliente: "Água Branca",
+      relatorioIds: ["r2", "r1"],
     });
 
     await user.click(screen.getByRole("button", { name: "Revogar" }));
     expect(await screen.findByText("Pacote revogado. O link público deixou de funcionar.")).toBeInTheDocument();
-    expect(pacotesApi.revogarPacoteSemanal).toHaveBeenCalledWith({ weekKey: "2026-W50", tipoControle: "Fumigação" });
-    expect(screen.getByRole("list", { name: "Ordens de serviço de Fumigação" })).toBeInTheDocument();
+    expect(pacotesApi.revogarPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: "2026-W50",
+      tipoControle: "Fumigação",
+      cliente: "Água Branca",
+    });
   });
 
   it("shows share errors in the notice", async () => {
     pacotesApi.compartilharPacoteSemanal.mockRejectedValue(new Error("Sem permissão"));
     const { user } = setup();
     await user.click(await screen.findByRole("tab", { name: "Por semana" }));
-    await user.click(await screen.findByRole("button", { name: /^Fumigação/ }));
-    await user.click(screen.getByRole("button", { name: "Copiar link do pacote" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Água Branca" }));
+    await user.click(screen.getByRole("button", { name: "Copiar pacote" }));
     expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
   });
 
@@ -230,7 +254,7 @@ describe("Dashboard", () => {
     await user.click(await screen.findByRole("tab", { name: "Por semana" }));
     expect(await screen.findByText("Servidor indisponível")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
-    expect(await screen.findByRole("button", { name: /07\/12\/2026 – 13\/12\/2026/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Carregamento por semana" })).toBeInTheDocument();
     expect(relatoriosApi.listarSemanais).toHaveBeenCalledTimes(2);
   });
 
