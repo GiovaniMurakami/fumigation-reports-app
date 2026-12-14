@@ -28,4 +28,23 @@ describe("Tabs", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("O que a segunda mostra.");
     expect(screen.getByText("Painel B")).toBeInTheDocument();
   });
+
+  it("keeps every tab in the list without relying on horizontal scroll", () => {
+    renderUi(
+      <Tabs
+        aria-label="Visões"
+        items={[
+          ...ITEMS,
+          { value: "c", label: "Por semana" },
+          { value: "d", label: "Todos" },
+        ]}
+      >
+        <TabsContent value="a">A</TabsContent>
+      </Tabs>,
+    );
+    const list = screen.getByRole("tablist", { name: "Visões" });
+    expect(list.className).toContain("w-full");
+    expect(list.className).not.toContain("overflow-x-auto");
+    expect(screen.getByRole("tab", { name: "Todos" })).toBeInTheDocument();
+  });
 });
