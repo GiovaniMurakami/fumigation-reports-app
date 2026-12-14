@@ -2,22 +2,28 @@ import { jsonBody, queryString, request } from "./httpClient";
 
 /**
  * GET /relatorios -> `{ itens, paginacao }`
- * @param {{ lote?: string, dataOs?: string, tipoControle?: string, ordenar?: string, pagina?: number, limite?: number }} [filtros]
+ * @param {{ lote?: string, dataOs?: string, dataInicio?: string, dataFim?: string, tipoControle?: string, ordenar?: string, pagina?: number, limite?: number }} [filtros]
  */
-export const listar = ({ lote = "", dataOs = "", tipoControle = "", ordenar = "", pagina = 1, limite = 20 } = {}) =>
-  request(`/relatorios${queryString({ pagina: String(pagina), limite: String(limite), lote, dataOs, tipoControle, ordenar })}`);
+export const listar = ({
+  lote = "", dataOs = "", dataInicio = "", dataFim = "", tipoControle = "", ordenar = "", pagina = 1, limite = 20,
+} = {}) =>
+  request(`/relatorios${queryString({
+    pagina: String(pagina), limite: String(limite), lote, dataOs, dataInicio, dataFim, tipoControle, ordenar,
+  })}`);
 
 /** GET /relatorios/pastas -> `{ pastas }` */
-export const listarPastas = ({ lote = "", dataOs = "" } = {}) =>
-  request(`/relatorios/pastas${queryString({ lote, dataOs })}`);
+export const listarPastas = ({ lote = "", dataOs = "", dataInicio = "", dataFim = "" } = {}) =>
+  request(`/relatorios/pastas${queryString({ lote, dataOs, dataInicio, dataFim })}`);
 
 /** GET /relatorios/semanais -> `{ semanas }` */
-export const listarSemanais = ({ lote = "", dataOs = "" } = {}) =>
-  request(`/relatorios/semanais${queryString({ lote, dataOs })}`);
+export const listarSemanais = ({ lote = "", dataOs = "", dataInicio = "", dataFim = "" } = {}) =>
+  request(`/relatorios/semanais${queryString({ lote, dataOs, dataInicio, dataFim })}`);
 
 /** GET /relatorios/diarios -> `{ dias, total }`. `tipoControle` defaults to "Carregamento". */
-export const listarDiarios = ({ lote = "", dataOs = "", tipoControle = "Carregamento" } = {}) =>
-  request(`/relatorios/diarios${queryString({ lote, dataOs, tipoControle })}`);
+export const listarDiarios = ({
+  lote = "", dataOs = "", dataInicio = "", dataFim = "", tipoControle = "Carregamento",
+} = {}) =>
+  request(`/relatorios/diarios${queryString({ lote, dataOs, dataInicio, dataFim, tipoControle })}`);
 
 /** GET /relatorios/:id */
 export const buscar = (id) => request(`/relatorios/${encodeURIComponent(id)}`);
