@@ -26,7 +26,8 @@ export function Tabs({ items, value, onValueChange, defaultValue, listClassName,
       <RadixTabs.List
         aria-label={props["aria-label"]}
         className={cn(
-          "flex w-fit max-w-full gap-1 overflow-x-auto rounded-md bg-fill p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          // w-full + flex-1 keep every tab visible on narrow screens (no hidden horizontal scroll).
+          "flex w-full flex-wrap gap-1 rounded-md bg-fill p-1 sm:w-fit",
           listClassName,
         )}
       >
@@ -36,7 +37,7 @@ export function Tabs({ items, value, onValueChange, defaultValue, listClassName,
               value={item.value}
               disabled={item.disabled}
               className={cn(
-                "group inline-flex min-h-9 shrink-0 items-center gap-2 rounded-sm border-0 bg-transparent px-3.5 text-sm font-semibold text-secondary-label transition-[background-color,color,box-shadow] duration-150 hover:text-label disabled:opacity-50",
+                "group inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm border-0 bg-transparent px-2 text-sm font-semibold text-secondary-label transition-[background-color,color,box-shadow] duration-150 hover:text-label disabled:opacity-50 sm:flex-initial sm:justify-start sm:gap-2 sm:px-3.5",
                 "aria-selected:bg-surface aria-selected:text-label aria-selected:shadow-xs",
                 FOCUS_RING,
               )}
