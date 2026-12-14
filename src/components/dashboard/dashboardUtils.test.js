@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildAllGroup,
+  buildAllShare,
   buildControlFolders,
   buildDailyGroups,
   buildDailyShare,
@@ -237,5 +239,90 @@ describe("daily", () => {
 
   it("encodes WhatsApp links", () => {
     expect(whatsappLink("a b")).toBe("https://wa.me/?text=a%20b");
+  });
+});
+
+describe("all (consolidated)", () => {
+  const dias = [
+    {
+      dayKey: "2026-12-09",
+      weekKey: "dia:2026-12-09",
+      label: "09/12/2026",
+      inicio: "2026-12-09",
+      fim: "2026-12-09",
+      total: 3,
+      clientes: [
+        { cliente: "Zeta Grãos", total: 1, itens: [{ id: "z1" }] },
+        { cliente: "Água Branca", total: 2, itens: [{ id: "a1" }, { id: "a2" }] },
+      ],
+    },
+    {
+      dayKey: "2026-12-01",
+      weekKey: "dia:2026-12-01",
+      label: "01/12/2026",
+      inicio: "2026-12-01",
+      fim: "2026-12-01",
+      total: 2,
+      clientes: [
+        { cliente: "Água Branca", total: 1, itens: [{ id: "a3" }] },
+        { cliente: "Sem cliente", total: 1, itens: [{ id: "s1" }] },
+      ],
+    },
+  ];
+
+  it("merges clients across days including Sem cliente", () => {
+    const group = buildAllGroup(dias, "Carregamento");
+    expect(group).toMatchObject({
+      weekKey: "todos:carregamento",
+      label: "Todos os registros",
+      inicio: "2026-12-01",
+      fim: "2026-12-09",
+      totalReports: 5,
+      tipoControle: "Carregamento",
+    });
+    expect(group.clientes.map((c) => [c.chave, c.total])).toEqual([
+      ["Água Branca", 3],
+      ["Sem cliente", 1],
+      ["Zeta Grãos", 1],
+    ]);
+    expect(buildAllGroup([], "Carregamento")).toBeNull();
+  });
+
+  it("uses the custom period in label, weekKey and package dates", () => {
+    const group = buildAllGroup(dias, "Carregamento", { dataInicio: "2026-12-01", dataFim: "2026-12-09" });
+    expect(group).toMatchObject({
+      weekKey: "todos:carregamento:2026-12-01_2026-12-09",
+      label: "01/12/2026 – 09/12/2026",
+      inicio: "2026-12-01",
+      fim: "2026-12-09",
+    });
+    const share = buildAllShare(group, ["Água Branca"], "Carregamento");
+    expect(share.shareParams.weekKey).toBe("todos:carregamento:2026-12-01_2026-12-09");
+    expect(share.messages("u", 3).texto).toContain("Todos: 01/12/2026 – 09/12/2026");
+  });
+
+  it("builds share and revoke payloads for one and many clients", () => {
+    const group = buildAllGroup(dias, "Carregamento");
+    const single = buildAllShare(group, ["Sem cliente"], "Carregamento");
+    expect(single.shareParams).toEqual({
+      weekKey: "todos:carregamento",
+      inicio: "2026-12-01",
+      fim: "2026-12-09",
+      tipoControle: "Carregamento",
+      cliente: "Sem cliente",
+      relatorioIds: ["s1"],
+    });
+    expect(single.messages("u", 1).texto).toContain("Todos: Todos os registros");
+
+    const multi = buildAllShare(group, ["Água Branca", "Sem cliente"], "Carregamento");
+    expect(multi.shareParams.weekKey).toBe("todos:carregamento:sel:agua-branca+sem-cliente");
+    expect(multi.shareParams.cliente).toBe("");
+    expect(multi.shareParams.relatorioIds).toEqual(["a1", "a2", "a3", "s1"]);
+    expect(multi.revokeParams).toEqual({
+      weekKey: "todos:carregamento:sel:agua-branca+sem-cliente",
+      tipoControle: "Carregamento",
+      cliente: "",
+    });
+    expect(multi.messages("u", 4).whatsapp).toContain("*Todos:* Todos os registros");
   });
 });

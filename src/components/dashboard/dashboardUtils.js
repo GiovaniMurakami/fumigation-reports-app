@@ -7,7 +7,7 @@ export const OVERVIEW_LIMIT = 40;
 export const LATEST_LIMIT = 9;
 export const DEFAULT_TIPO = "Relatório de controle";
 
-export const VIEWS = { folders: "folders", days: "days", weeks: "weeks" };
+export const VIEWS = { folders: "folders", days: "days", weeks: "weeks", all: "all" };
 
 const plural = (total, singular, pluralForm = `${singular}s`) => (total !== 1 ? pluralForm : singular);
 
@@ -312,6 +312,72 @@ export function buildDailyShare(group, clientesSelecionados, tipoControle) {
 
 /** Share descriptor for a week + selected clients (same package rules as daily). */
 export function buildWeeklyShare(group, clientesSelecionados, tipoControle) {
+  return buildPeriodShare(group, clientesSelecionados, tipoControle, "Semana");
+}
+
+/**
+ * Merges daily groups into one client list for the "Todos" view.
+ * Returns `null` when there are no days. Reports without a client stay under "Sem cliente".
+ * @param {object[]} [dias]
+ * @param {string} tipoControle
+ * @param {{ dataInicio?: string, dataFim?: string }} [periodo] - custom range (YYYY-MM-DD); when set, drives label/weekKey/inicio/fim
+ */
+export function buildAllGroup(dias = [], tipoControle, periodo = {}) {
+  const daily = buildDailyGroups(dias, tipoControle);
+  if (!daily.length) return null;
+
+  const porCliente = new Map();
+  const datas = [];
+  for (const dia of daily) {
+    if (dia.inicio) datas.push(dia.inicio);
+    if (dia.fim) datas.push(dia.fim);
+    for (const bucket of dia.clientes) {
+      const atual = porCliente.get(bucket.chave) || {
+        chave: bucket.chave,
+        label: bucket.label,
+        total: 0,
+        itens: [],
+      };
+      const ids = new Set(atual.itens.map((item) => item.id));
+      for (const item of bucket.itens || []) {
+        if (!item?.id || ids.has(item.id)) continue;
+        ids.add(item.id);
+        atual.itens.push(item);
+      }
+      atual.total = atual.itens.length;
+      porCliente.set(bucket.chave, atual);
+    }
+  }
+
+  const clientes = [...porCliente.values()].sort((a, b) => a.chave.localeCompare(b.chave, "pt-BR"));
+  const datasValidas = datas.filter((d) => d && d !== "sem-data").sort();
+  const dataInicio = String(periodo.dataInicio || "").trim();
+  const dataFim = String(periodo.dataFim || "").trim();
+  const temPeriodo = Boolean(dataInicio || dataFim);
+  const inicio = temPeriodo ? dataInicio : (datasValidas[0] || "");
+  const fim = temPeriodo ? (dataFim || dataInicio) : (datasValidas[datasValidas.length - 1] || "");
+  const weekKey = temPeriodo
+    ? `todos:${slugCliente(tipoControle)}:${inicio || "x"}_${fim || "x"}`
+    : `todos:${slugCliente(tipoControle)}`;
+
+  return {
+    key: weekKey,
+    weekKey,
+    label: temPeriodo ? weekRangeLabel(inicio, fim) : "Todos os registros",
+    inicio,
+    fim,
+    tipoControle,
+    totalReports: clientes.reduce((sum, bucket) => sum + bucket.itens.length, 0),
+    clientes,
+  };
+}
+
+/** Share descriptor for the consolidated "Todos" package. */
+export function buildAllShare(group, clientesSelecionados, tipoControle) {
+  return buildPeriodShare(group, clientesSelecionados, tipoControle, "Todos");
+}
+
+function buildPeriodShare(group, clientesSelecionados, tipoControle, periodoLabel) {
   const { unicos, weekKey, cliente } = dailyPackageKey(group, clientesSelecionados);
   const relatorioIds = group.clientes
     .filter((bucket) => clientesSelecionados.includes(bucket.chave))
@@ -331,7 +397,7 @@ export function buildWeeklyShare(group, clientesSelecionados, tipoControle) {
     messages: (url, total) => ({
       texto: [
         `${titulo} — Bio Safe Pest`,
-        `Semana: ${periodo}`,
+        `${periodoLabel}: ${periodo}`,
         multi ? `Clientes: ${unicos.join(", ")}` : "",
         `Total: ${total} ${dailyUnit(tipoControle, total)}`,
         "",
@@ -340,7 +406,7 @@ export function buildWeeklyShare(group, clientesSelecionados, tipoControle) {
       whatsapp: [
         `*${titulo} — Bio Safe Pest*`,
         "",
-        `*Semana:* ${periodo}`,
+        `*${periodoLabel}:* ${periodo}`,
         multi ? `*Clientes:* ${unicos.join(", ")}` : "",
         `*Total:* ${total} ${dailyUnit(tipoControle, total)}`,
         "",

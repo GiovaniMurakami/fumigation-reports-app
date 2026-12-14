@@ -119,6 +119,10 @@ describe("Dashboard", () => {
     expect(await screen.findByRole("heading", { name: "Carregamento por semana" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /07\/12\/2026 – 13\/12\/2026/ })).toBeInTheDocument();
     expect(relatoriosApi.listarSemanais).toHaveBeenCalledWith({});
+
+    await user.click(screen.getByRole("tab", { name: "Todos" }));
+    expect(await screen.findByRole("heading", { name: "Carregamento — todos" })).toBeInTheDocument();
+    expect(relatoriosApi.listarDiarios).toHaveBeenCalled();
   });
 
   it("opens a folder with its paginated reports and goes back", async () => {
@@ -236,6 +240,74 @@ describe("Dashboard", () => {
       weekKey: "2026-W50",
       tipoControle: "Fumigação",
       cliente: "Água Branca",
+    });
+  });
+
+  it("shares and revokes a consolidated package on Todos with a custom period", async () => {
+    relatoriosApi.listarDiarios.mockImplementation(async ({ tipoControle, dataInicio, dataFim }) => {
+      const base = diarios(tipoControle);
+      if (tipoControle !== "Carregamento") return base;
+      const comSemCliente = {
+        total: 4,
+        dias: [
+          ...base.dias,
+          {
+            dayKey: "2026-12-01",
+            weekKey: "dia:2026-12-01",
+            label: "01/12/2026",
+            inicio: "2026-12-01",
+            fim: "2026-12-01",
+            total: 1,
+            clientes: [{ cliente: "Sem cliente", total: 1, itens: [{ id: "s1" }] }],
+          },
+        ],
+      };
+      if (!dataInicio && !dataFim) return comSemCliente;
+      expect(dataInicio).toBe("2026-12-01");
+      expect(dataFim).toBe("2026-12-09");
+      return comSemCliente;
+    });
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Todos" }));
+    expect(await screen.findByRole("heading", { name: "Carregamento — todos" })).toBeInTheDocument();
+
+    const de = screen.getByLabelText("De");
+    const ate = screen.getByLabelText("Até");
+    await user.clear(de);
+    await user.type(de, "01/12/2026");
+    await user.clear(ate);
+    await user.type(ate, "09/12/2026");
+    await user.click(screen.getByRole("button", { name: "Aplicar período" }));
+
+    expect(await screen.findByRole("button", { name: /01\/12\/2026 – 09\/12\/2026/ })).toBeInTheDocument();
+    expect(relatoriosApi.listarDiarios).toHaveBeenCalledWith(expect.objectContaining({
+      tipoControle: "Carregamento",
+      dataInicio: "2026-12-01",
+      dataFim: "2026-12-09",
+    }));
+    expect(screen.getByRole("checkbox", { name: "Sem cliente" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Água Branca" }));
+    await user.click(screen.getByRole("checkbox", { name: "Sem cliente" }));
+    await user.click(screen.getByRole("button", { name: "Copiar pacote" }));
+
+    expect(await screen.findByText("Link do pacote (3 carregamentos) copiado.")).toBeInTheDocument();
+    expect(pacotesApi.compartilharPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: "todos:carregamento:2026-12-01_2026-12-09:sel:agua-branca+sem-cliente",
+      inicio: "2026-12-01",
+      fim: "2026-12-09",
+      tipoControle: "Carregamento",
+      cliente: "",
+      relatorioIds: ["a1", "a2", "s1"],
+    });
+    expect(await navigator.clipboard.readText()).toContain("Todos: 01/12/2026 – 09/12/2026");
+
+    await user.click(screen.getByRole("button", { name: "Revogar" }));
+    expect(await screen.findByText("Pacote revogado. O link público deixou de funcionar.")).toBeInTheDocument();
+    expect(pacotesApi.revogarPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: "todos:carregamento:2026-12-01_2026-12-09:sel:agua-branca+sem-cliente",
+      tipoControle: "Carregamento",
+      cliente: "",
     });
   });
 

@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { AllView } from "../components/dashboard/AllView";
 import { DailyView } from "../components/dashboard/DailyView";
 import { DashboardFilters } from "../components/dashboard/DashboardFilters";
 import { VIEWS } from "../components/dashboard/dashboardUtils";
@@ -54,6 +55,16 @@ export function Dashboard() {
   } else if (state.view === VIEWS.weeks) {
     panel = (
       <WeeklyView
+        filters={state.filters}
+        tipoControle={state.dailyTipo}
+        onTipoChange={state.selectDailyTipo}
+        canWrite={canWrite}
+        tiposControle={tiposControle}
+      />
+    );
+  } else if (state.view === VIEWS.all) {
+    panel = (
+      <AllView
         filters={state.filters}
         tipoControle={state.dailyTipo}
         onTipoChange={state.selectDailyTipo}
