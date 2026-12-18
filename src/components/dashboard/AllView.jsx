@@ -7,7 +7,7 @@ import {
   buildAllShare,
   buildOverviewFolders,
   dailyTipoOptions,
-  pruneSelection,
+  pruneReportSelection,
 } from "./dashboardUtils";
 import { DailyGroup } from "./DailyGroup";
 import { QueryError } from "./QueryError";
@@ -22,6 +22,7 @@ const EMPTY_PERIOD = { dataInicio: "", dataFim: "" };
 /**
  * "Todos" view: type pills, optional custom period (De/Até), and one consolidated
  * group with every report of the selected type for package sharing (incl. "Sem cliente").
+ * Selection is per report: tick whole clients or expand a client to pick specific reports.
  * @param {object} props
  * @param {{ lote: string, dataOs: string }} props.filters
  * @param {string} props.tipoControle
@@ -94,7 +95,7 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
   };
 
   const hasPeriod = Boolean(period.dataInicio || period.dataFim);
-  const selection = group ? pruneSelection(selected, group.clientes) : [];
+  const selection = group ? pruneReportSelection(selected, group.clientes) : [];
 
   let body;
   if (diarios.isError && !diarios.data) {
@@ -120,6 +121,7 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
         onOpenChange={setOpen}
         selected={selection}
         onSelectedChange={setSelected}
+        selectionMode="reports"
         canWrite={canWrite}
         pendingAction={pending}
         copied={share.copiedKey === `${group.weekKey}::sel`}

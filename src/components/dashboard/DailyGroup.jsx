@@ -3,6 +3,7 @@ import { Collapsible } from "../ui";
 import { ClientSelector } from "./ClientSelector";
 import { dailyUnit } from "./dashboardUtils";
 import { PackageShareActions } from "./PackageShareActions";
+import { ReportSelector } from "./ReportSelector";
 
 /**
  * One day of the "Por dia" view: collapsible client list with package actions.
@@ -16,9 +17,12 @@ import { PackageShareActions } from "./PackageShareActions";
  * @param {"copy"|"whatsapp"|"revoke"|null} [props.pendingAction]
  * @param {boolean} [props.copied]
  * @param {(action: "copy"|"whatsapp"|"revoke") => void} props.onShare
+ * @param {"clients"|"reports"} [props.selectionMode="clients"] - `selected` holds client keys or report ids
  */
-export function DailyGroup({ group, open, onOpenChange, selected, onSelectedChange, canWrite, pendingAction, copied, onShare }) {
+export function DailyGroup({ group, open, onOpenChange, selected, onSelectedChange, canWrite, pendingAction, copied, onShare, selectionMode = "clients" }) {
   const { tipoControle, clientes, totalReports } = group;
+  const byReport = selectionMode === "reports";
+  const Selector = byReport ? ReportSelector : ClientSelector;
   return (
     <section className={cn("rounded-lg border bg-surface shadow-card transition-colors duration-200", open ? "border-tint/30" : "border-separator")}>
       <Collapsible
@@ -38,7 +42,7 @@ export function DailyGroup({ group, open, onOpenChange, selected, onSelectedChan
           </span>
         )}
       >
-        <ClientSelector
+        <Selector
           clientes={clientes}
           selected={selected}
           onChange={onSelectedChange}
@@ -47,7 +51,7 @@ export function DailyGroup({ group, open, onOpenChange, selected, onSelectedChan
             <PackageShareActions
               pendingAction={pendingAction}
               copied={copied}
-              disabledReason={selected.length ? "" : "Selecione ao menos um cliente"}
+              disabledReason={selected.length ? "" : `Selecione ao menos um ${byReport ? dailyUnit(tipoControle, 1) : "cliente"}`}
               onCopy={() => onShare("copy")}
               onWhatsApp={() => onShare("whatsapp")}
               onRevoke={() => onShare("revoke")}
