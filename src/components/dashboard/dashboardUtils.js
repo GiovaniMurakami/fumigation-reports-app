@@ -372,9 +372,101 @@ export function buildAllGroup(dias = [], tipoControle, periodo = {}) {
   };
 }
 
-/** Share descriptor for the consolidated "Todos" package. */
-export function buildAllShare(group, clientesSelecionados, tipoControle) {
-  return buildPeriodShare(group, clientesSelecionados, tipoControle, "Todos");
+const reportIdsOfBucket = (bucket) => (bucket?.itens || []).map((item) => item?.id).filter(Boolean);
+
+/** Every report id in the client buckets, in display order. */
+export const reportIdsOf = (clientes = []) => clientes.flatMap(reportIdsOfBucket);
+
+/** Keeps only selected report ids that still exist in the buckets. */
+export const pruneReportSelection = (selected = [], clientes = []) => {
+  const validos = new Set(reportIdsOf(clientes));
+  return [...new Set(selected)].filter((id) => validos.has(id));
+};
+
+/**
+ * Short stable fingerprint of a set of ids (order independent): two 32-bit mixes in base 36.
+ * Used in the package key so the same selection always maps to the same link.
+ */
+export function hashIds(ids = []) {
+  const texto = [...new Set(ids)].sort().join("|");
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < texto.length; i += 1) {
+    const code = texto.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
+}
+
+/**
+ * Share descriptor for the consolidated "Todos" package, from selected report ids.
+ * A selection made of whole clients keeps the client-based key (so links created that
+ * way can still be revoked); any partial selection gets a key derived from the ids.
+ * @param {ReturnType<typeof buildAllGroup>} group
+ * @param {string[]} reportIdsSelecionados
+ * @param {string} tipoControle
+ */
+export function buildAllShare(group, reportIdsSelecionados, tipoControle) {
+  const marcados = new Set(reportIdsSelecionados);
+  const completos = group.clientes.filter((bucket) => {
+    const ids = reportIdsOfBucket(bucket);
+    return ids.length > 0 && ids.every((id) => marcados.has(id));
+  });
+  const idsCompletos = new Set(completos.flatMap(reportIdsOfBucket));
+  const soClientesInteiros = [...marcados].every((id) => idsCompletos.has(id));
+  if (!marcados.size || soClientesInteiros) {
+    return buildPeriodShare(group, completos.map((bucket) => bucket.chave), tipoControle, "Todos");
+  }
+  return buildReportsShare(group, marcados, tipoControle, "Todos");
+}
+
+const CLIENTES_NA_MENSAGEM = 6;
+
+function buildReportsShare(group, marcados, tipoControle, periodoLabel) {
+  const relatorioIds = reportIdsOf(group.clientes).filter((id) => marcados.has(id));
+  const weekKey = `${group.weekKey}:ids:${relatorioIds.length}-${hashIds(relatorioIds)}`;
+  const nomes = group.clientes
+    .filter((bucket) => reportIdsOfBucket(bucket).some((id) => marcados.has(id)))
+    .map((bucket) => bucket.label);
+  const quantidade = (total) => `${total} ${dailyUnit(tipoControle, total)}`;
+  const selecionados = (total) => `${quantidade(total)} selecionado${total !== 1 ? "s" : ""}`;
+  const periodo = group.label;
+  return {
+    key: `${group.weekKey}::sel`,
+    relatorioIds,
+    emptyError: `Selecione ao menos um ${dailyUnit(tipoControle, 1)}.`,
+    shareParams: { weekKey, inicio: group.inicio || "", fim: group.fim || "", tipoControle, cliente: "", relatorioIds },
+    revokeParams: { weekKey, tipoControle, cliente: "" },
+    unit: (total) => dailyUnit(tipoControle, total),
+    messages: (url, total) => {
+      const titulo = `${tipoControle} — ${selecionados(relatorioIds.length)}`;
+      const clientesLinha = nomes.length <= CLIENTES_NA_MENSAGEM
+        ? `Clientes: ${nomes.join(", ")}`
+        : `Clientes: ${nomes.length}`;
+      return {
+        texto: [
+          `${titulo} — Bio Safe Pest`,
+          `${periodoLabel}: ${periodo}`,
+          clientesLinha,
+          `Total: ${quantidade(total)}`,
+          "",
+          `Pacote: ${url}`,
+        ].filter(Boolean).join("\n"),
+        whatsapp: [
+          `*${titulo} — Bio Safe Pest*`,
+          "",
+          `*${periodoLabel}:* ${periodo}`,
+          `*${clientesLinha.replace(":", ":*")}`,
+          `*Total:* ${quantidade(total)}`,
+          "",
+          `*Pacote completo:* ${url}`,
+        ].filter(Boolean).join("\n"),
+      };
+    },
+  };
 }
 
 function buildPeriodShare(group, clientesSelecionados, tipoControle, periodoLabel) {

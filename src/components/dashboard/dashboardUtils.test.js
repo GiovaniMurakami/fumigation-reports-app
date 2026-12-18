@@ -14,9 +14,12 @@ import {
   dailyTipoOptions,
   dailyTotal,
   dailyUnit,
+  hashIds,
   overviewTotal,
   paginacaoOf,
+  pruneReportSelection,
   pruneSelection,
+  reportIdsOf,
   resumoRelatorio,
   slugCliente,
   weekRangeLabel,
@@ -296,14 +299,14 @@ describe("all (consolidated)", () => {
       inicio: "2026-12-01",
       fim: "2026-12-09",
     });
-    const share = buildAllShare(group, ["Água Branca"], "Carregamento");
+    const share = buildAllShare(group, ["a1", "a2", "a3"], "Carregamento");
     expect(share.shareParams.weekKey).toBe("todos:carregamento:2026-12-01_2026-12-09");
     expect(share.messages("u", 3).texto).toContain("Todos: 01/12/2026 – 09/12/2026");
   });
 
   it("builds share and revoke payloads for one and many clients", () => {
     const group = buildAllGroup(dias, "Carregamento");
-    const single = buildAllShare(group, ["Sem cliente"], "Carregamento");
+    const single = buildAllShare(group, ["s1"], "Carregamento");
     expect(single.shareParams).toEqual({
       weekKey: "todos:carregamento",
       inicio: "2026-12-01",
@@ -314,7 +317,7 @@ describe("all (consolidated)", () => {
     });
     expect(single.messages("u", 1).texto).toContain("Todos: Todos os registros");
 
-    const multi = buildAllShare(group, ["Água Branca", "Sem cliente"], "Carregamento");
+    const multi = buildAllShare(group, ["a1", "a2", "a3", "s1"], "Carregamento");
     expect(multi.shareParams.weekKey).toBe("todos:carregamento:sel:agua-branca+sem-cliente");
     expect(multi.shareParams.cliente).toBe("");
     expect(multi.shareParams.relatorioIds).toEqual(["a1", "a2", "a3", "s1"]);
@@ -324,5 +327,54 @@ describe("all (consolidated)", () => {
       cliente: "",
     });
     expect(multi.messages("u", 4).whatsapp).toContain("*Todos:* Todos os registros");
+  });
+
+  it("keeps the client-based key when whole clients are selected, whatever the id order", () => {
+    const group = buildAllGroup(dias, "Carregamento");
+    const share = buildAllShare(group, ["s1", "a3", "a2", "a1"], "Carregamento");
+    expect(share.shareParams.weekKey).toBe("todos:carregamento:sel:agua-branca+sem-cliente");
+    expect(share.shareParams.relatorioIds).toEqual(["a1", "a2", "a3", "s1"]);
+  });
+
+  it("builds a report-level package when only some reports of a client are selected", () => {
+    const group = buildAllGroup(dias, "Carregamento");
+    const share = buildAllShare(group, ["a2", "s1"], "Carregamento");
+    expect(share.shareParams).toEqual({
+      weekKey: `todos:carregamento:ids:2-${hashIds(["a2", "s1"])}`,
+      inicio: "2026-12-01",
+      fim: "2026-12-09",
+      tipoControle: "Carregamento",
+      cliente: "",
+      relatorioIds: ["a2", "s1"],
+    });
+    expect(share.revokeParams).toEqual({
+      weekKey: share.shareParams.weekKey,
+      tipoControle: "Carregamento",
+      cliente: "",
+    });
+    const { texto, whatsapp } = share.messages("https://p/x", 2);
+    expect(texto).toContain("Carregamento — 2 carregamentos selecionados — Bio Safe Pest");
+    expect(texto).toContain("Clientes: Água Branca, Sem cliente");
+    expect(texto).toContain("Total: 2 carregamentos");
+    expect(whatsapp).toContain("*Clientes:* Água Branca, Sem cliente");
+    expect(buildAllShare(group, ["a1"], "Carregamento").messages("u", 1).texto)
+      .toContain("Carregamento — 1 carregamento selecionado — Bio Safe Pest");
+  });
+
+  it("derives a stable, selection-specific key", () => {
+    const group = buildAllGroup(dias, "Carregamento");
+    const a = buildAllShare(group, ["a1", "s1"], "Carregamento").shareParams.weekKey;
+    const b = buildAllShare(group, ["s1", "a1"], "Carregamento").shareParams.weekKey;
+    const c = buildAllShare(group, ["a1", "z1"], "Carregamento").shareParams.weekKey;
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+    expect(hashIds(["x", "x", "y"])).toBe(hashIds(["y", "x"]));
+  });
+
+  it("reports an empty selection and lists ids / prunes stale ones", () => {
+    const group = buildAllGroup(dias, "Carregamento");
+    expect(buildAllShare(group, [], "Carregamento").relatorioIds).toEqual([]);
+    expect(reportIdsOf(group.clientes)).toEqual(["a1", "a2", "a3", "s1", "z1"]);
+    expect(pruneReportSelection(["a1", "zzz", "a1", "z1"], group.clientes)).toEqual(["a1", "z1"]);
   });
 });

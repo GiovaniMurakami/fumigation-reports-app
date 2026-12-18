@@ -311,6 +311,46 @@ describe("Dashboard", () => {
     });
   });
 
+  it("shares only the reports picked inside a client on Todos", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Todos" }));
+    expect(await screen.findByRole("heading", { name: "Carregamento — todos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copiar pacote" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Ver relatórios de Água Branca" }));
+    await user.click(screen.getByRole("checkbox", { name: "Registro a2 de Água Branca" }));
+    expect(screen.getByText("1 de 2 carregamentos")).toBeInTheDocument();
+    expect(screen.getByText("1 carregamento · 1 cliente")).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("checkbox", { name: "Zeta Grãos" }));
+    await user.click(screen.getByRole("button", { name: "Copiar pacote" }));
+
+    expect(await screen.findByText("Link do pacote (2 carregamentos) copiado.")).toBeInTheDocument();
+    const [chamada] = pacotesApi.compartilharPacoteSemanal.mock.calls[0];
+    expect(chamada).toMatchObject({
+      tipoControle: "Carregamento",
+      cliente: "",
+      relatorioIds: ["a2", "z1"],
+    });
+    expect(chamada.weekKey).toMatch(/^todos:carregamento:ids:2-[a-z0-9]+$/);
+    expect(await navigator.clipboard.readText()).toContain("2 carregamentos selecionados");
+
+    await user.click(screen.getByRole("button", { name: "Revogar" }));
+    expect(pacotesApi.revogarPacoteSemanal).toHaveBeenCalledWith({
+      weekKey: chamada.weekKey,
+      tipoControle: "Carregamento",
+      cliente: "",
+    });
+
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos os carregamentos" }));
+    // the group header repeats the same totals, so both lines are expected
+    expect(screen.getAllByText("3 carregamentos · 2 clientes")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "Expandir todos" }));
+    expect(screen.getByRole("checkbox", { name: "Registro a1 de Água Branca" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Recolher todos" }));
+    expect(screen.queryByRole("checkbox", { name: "Registro a1 de Água Branca" })).not.toBeInTheDocument();
+  });
+
   it("shows share errors in the notice", async () => {
     pacotesApi.compartilharPacoteSemanal.mockRejectedValue(new Error("Sem permissão"));
     const { user } = setup();
