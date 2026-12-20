@@ -45,8 +45,8 @@ export function DailyView({ filters, tipoControle, onTipoChange, canWrite, tipos
   );
   const firstDay = useMemo(() => new Set(groups.slice(0, 1).map((group) => group.key)), [groups]);
   const scope = JSON.stringify([filters.lote, filters.dataOs, tipoControle]);
-  const [expanded, setExpanded] = useScopedState(scope, firstDay);
-  const [selection, setSelection] = useScopedState(scope, NO_SELECTION);
+  const [expanded, setExpanded] = useScopedState(scope, firstDay, "daily.expanded");
+  const [selection, setSelection] = useScopedState(scope, NO_SELECTION, "daily.selection");
 
   const pastas = pastasQuery.data?.pastas;
   const options = dailyTipoOptions(

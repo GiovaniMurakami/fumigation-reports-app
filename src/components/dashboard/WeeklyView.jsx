@@ -44,8 +44,8 @@ export function WeeklyView({ filters, tipoControle, onTipoChange, canWrite, tipo
   );
   const firstWeek = useMemo(() => new Set(groups.slice(0, 1).map((group) => group.key)), [groups]);
   const scope = JSON.stringify([filters.lote, filters.dataOs, tipoControle]);
-  const [expanded, setExpanded] = useScopedState(scope, firstWeek);
-  const [selection, setSelection] = useScopedState(scope, NO_SELECTION);
+  const [expanded, setExpanded] = useScopedState(scope, firstWeek, "weekly.expanded");
+  const [selection, setSelection] = useScopedState(scope, NO_SELECTION, "weekly.selection");
 
   const pastas = pastasQuery.data?.pastas;
   const options = dailyTipoOptions(

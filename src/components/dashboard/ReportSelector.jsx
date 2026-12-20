@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useRememberedState } from "../../lib/viewMemory";
 import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
 import { LINK_CLASS } from "../../styles/uiClasses";
@@ -22,7 +22,7 @@ const reportLabel = (item) => (item.numeroOs ? `O.S. ${item.numeroOs}` : `Regist
  * @param {React.ReactNode} [props.actions] - rendered next to "select all"
  */
 export function ReportSelector({ clientes, selected, onChange, tipoControle, actions }) {
-  const [abertos, setAbertos] = useState(() => new Set());
+  const [abertos, setAbertos] = useRememberedState("all.clientesAbertos", () => new Set());
   const marcados = new Set(selected);
   const todosIds = reportIdsOf(clientes);
   const todos = todosIds.length > 0 && todosIds.every((id) => marcados.has(id));

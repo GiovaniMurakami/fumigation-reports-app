@@ -380,4 +380,19 @@ describe("Dashboard", () => {
     expect(screen.getByRole("searchbox", { name: "Buscar relatórios" })).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Limpar" })).not.toBeInTheDocument();
   });
+  it("restores filters, tab, type and selection after leaving the page and coming back", async () => {
+    const first = setup();
+    await first.user.type(await screen.findByRole("searchbox", { name: "Buscar relatórios" }), "OS-9");
+    await first.user.click(screen.getByRole("button", { name: "Buscar" }));
+    await first.user.click(screen.getByRole("tab", { name: "Por dia" }));
+    await first.user.click(await screen.findByRole("radio", { name: /Fumigação/ }));
+    await first.user.click(await screen.findByRole("checkbox", { name: "Fumi Cliente" }));
+    first.unmount();
+
+    setup();
+    expect(await screen.findByRole("heading", { name: "Fumigação por dia" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Por dia" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("searchbox", { name: "Buscar relatórios" })).toHaveValue("OS-9");
+    expect(await screen.findByRole("checkbox", { name: "Fumi Cliente" })).toBeChecked();
+  });
 });

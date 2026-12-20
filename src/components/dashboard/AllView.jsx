@@ -1,5 +1,6 @@
 import { Layers } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useRememberedState } from "../../lib/viewMemory";
 import { useDiarios, usePastas, useRefetchOnFocus } from "../../hooks";
 import { Button, DailySkeletonList, DateField, EmptyState, Pills } from "../ui";
 import {
@@ -31,8 +32,8 @@ const EMPTY_PERIOD = { dataInicio: "", dataFim: "" };
  * @param {string[]} [props.tiposControle]
  */
 export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposControle }) {
-  const [periodDraft, setPeriodDraft] = useState(EMPTY_PERIOD);
-  const [period, setPeriod] = useState(EMPTY_PERIOD);
+  const [periodDraft, setPeriodDraft] = useRememberedState("all.periodDraft", EMPTY_PERIOD);
+  const [period, setPeriod] = useRememberedState("all.period", EMPTY_PERIOD);
   const periodError = periodDraft.dataInicio && periodDraft.dataFim && periodDraft.dataFim < periodDraft.dataInicio
     ? "A data final precisa ser igual ou posterior à inicial."
     : "";
@@ -59,8 +60,8 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
     [diarios.data, tipoControle, period],
   );
   const scope = JSON.stringify([filters.lote, filters.dataOs, period.dataInicio, period.dataFim, tipoControle]);
-  const [selected, setSelected] = useScopedState(scope, NO_SELECTION);
-  const [open, setOpen] = useScopedState(scope, true);
+  const [selected, setSelected] = useScopedState(scope, NO_SELECTION, "all.selected");
+  const [open, setOpen] = useScopedState(scope, true, "all.open");
 
   const pastas = pastasQuery.data?.pastas;
   const options = dailyTipoOptions(

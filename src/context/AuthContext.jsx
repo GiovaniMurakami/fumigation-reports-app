@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { queryClient } from "../lib/queryClient";
+import { clearViewMemory } from "../lib/viewMemory";
 import { logout as logoutRequest } from "../services/authApi";
 import { authStore, ensureFreshAuth } from "../services/httpClient";
 import { clearUserStorage, discardLegacyUserStorage } from "./session";
@@ -33,11 +34,12 @@ export function AuthProvider({ children }) {
       active = false;
     };
   }, []);
-  const login = (value) => { authStore.set(value); setAuth(authStore.get()); };
+  const login = (value) => { clearViewMemory(); authStore.set(value); setAuth(authStore.get()); };
   const logout = async () => {
     const refreshToken = authStore.get()?.refreshToken;
     if (refreshToken) await logoutRequest(refreshToken, { timeoutMs: LOGOUT_TIMEOUT_MS }).catch(() => {});
     clearUserStorage();
+    clearViewMemory();
     authStore.clear();
     queryClient.clear();
     setAuth(null);
