@@ -18,12 +18,12 @@ export function useDashboardState() {
   const [page, setPage] = useRememberedState("dashboard.page", 1);
   const [dailyTipo, setDailyTipo] = useRememberedState("dashboard.tipo", CARREGAMENTO);
 
-  const updateDraft = useCallback((patch) => setDraft((atual) => ({ ...atual, ...patch })), []);
+  const updateDraft = useCallback((patch) => setDraft((atual) => ({ ...atual, ...patch })), [setDraft]);
 
   const submitFilters = useCallback(() => {
     setFilters({ lote: draft.lote.trim(), dataOs: draft.dataOs });
     setPage(1);
-  }, [draft]);
+  }, [draft, setFilters, setPage]);
 
   const clearFilters = useCallback(() => {
     setDraft(EMPTY_FILTERS);
@@ -31,24 +31,24 @@ export function useDashboardState() {
     setFolder("");
     setPage(1);
     setView(VIEWS.folders);
-  }, []);
+  }, [setDraft, setFilters, setFolder, setPage, setView]);
 
   const switchView = useCallback((next) => {
     setView(next);
     setFolder("");
     setPage(1);
-  }, []);
+  }, [setFolder, setPage, setView]);
 
   const openFolder = useCallback((tipoControle) => {
     setView(VIEWS.folders);
     setFolder(tipoControle);
     setPage(1);
-  }, []);
+  }, [setFolder, setPage, setView]);
 
   const closeFolder = useCallback(() => {
     setFolder("");
     setPage(1);
-  }, []);
+  }, [setFolder, setPage]);
 
   return useMemo(() => ({
     draft,
@@ -66,5 +66,5 @@ export function useDashboardState() {
     closeFolder,
     setPage,
     selectDailyTipo: setDailyTipo,
-  }), [draft, filters, view, folder, page, dailyTipo, updateDraft, submitFilters, clearFilters, switchView, openFolder, closeFolder]);
+  }), [draft, filters, view, folder, page, dailyTipo, updateDraft, submitFilters, clearFilters, switchView, openFolder, closeFolder, setPage, setDailyTipo]);
 }

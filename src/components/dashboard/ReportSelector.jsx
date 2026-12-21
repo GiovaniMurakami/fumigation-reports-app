@@ -123,7 +123,9 @@ export function ReportSelector({ clientes, selected, onChange, tipoControle, act
                     <li key={item.id} className="flex items-center justify-between gap-3 py-1">
                       <Checkbox
                         label={reportLabel(item)}
-                        description={item.dataTratamento ? formatDateOnly(item.dataTratamento) : undefined}
+                        description={[item.tipoControle, item.dataTratamento ? formatDateOnly(item.dataTratamento) : ""]
+                          .filter(Boolean)
+                          .join(" · ") || undefined}
                         checked={marcados.has(item.id)}
                         onCheckedChange={() => toggleItem(item.id)}
                         className="min-w-0"

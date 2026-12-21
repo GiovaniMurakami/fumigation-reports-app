@@ -4,26 +4,29 @@ import { FOCUS_RING } from "../../styles/uiClasses";
 import { Tooltip } from "./Tooltip";
 
 /**
- * Single-select pill group with radio semantics (arrow keys / Home / End move and select).
+ * Pill group. Single-select by default, with radio semantics (arrow keys / Home / End move and select).
+ * With `multiple`, pills are toggles (checkbox semantics): arrows only move focus, click/Space toggles.
  * @param {object} props
  * @param {Array<{ value: string, label: React.ReactNode, count?: number, tooltip?: React.ReactNode, disabled?: boolean }>} props.options
- * @param {string} props.value - selected value
- * @param {(value: string) => void} props.onChange
+ * @param {string | string[]} props.value - selected value (array when `multiple`)
+ * @param {(value: string) => void} props.onChange - receives the clicked value (toggled value when `multiple`)
+ * @param {boolean} [props.multiple]
  * @param {string} props["aria-label"] - accessible name of the group
  * @param {"sm"|"md"} [props.size="md"]
  * @param {string} [props.className]
  */
-export function Pills({ options, value, onChange, size = "md", className, ...props }) {
+export function Pills({ options, value, onChange, multiple = false, size = "md", className, ...props }) {
   const refs = useRef([]);
   const enabled = options.map((option, index) => (option.disabled ? -1 : index)).filter((index) => index >= 0);
-  const selectedIndex = options.findIndex((option) => option.value === value);
+  const isActive = (option) => (multiple ? value.includes(option.value) : option.value === value);
+  const selectedIndex = options.findIndex(isActive);
   const tabStop = selectedIndex >= 0 && !options[selectedIndex].disabled ? selectedIndex : enabled[0];
 
   const select = (index) => {
     const option = options[index];
     if (!option || option.disabled) return;
     refs.current[index]?.focus();
-    if (option.value !== value) onChange?.(option.value);
+    if (multiple || option.value !== value) onChange?.(option.value);
   };
 
   const onKeyDown = (event, index) => {
@@ -35,24 +38,25 @@ export function Pills({ options, value, onChange, size = "md", className, ...pro
     else if (event.key === "End") next = enabled[enabled.length - 1];
     if (next === undefined) return;
     event.preventDefault();
-    select(next);
+    if (multiple) refs.current[next]?.focus();
+    else select(next);
   };
 
   return (
     <div
-      role="radiogroup"
+      role={multiple ? "group" : "radiogroup"}
       aria-label={props["aria-label"]}
       aria-labelledby={props["aria-labelledby"]}
       className={cn("flex flex-wrap gap-2", className)}
     >
       {options.map((option, index) => {
-        const active = option.value === value;
+        const active = isActive(option);
         const pill = (
           <button
             key={option.value}
             ref={(node) => { refs.current[index] = node; }}
             type="button"
-            role="radio"
+            role={multiple ? "checkbox" : "radio"}
             aria-checked={active}
             aria-disabled={option.disabled || undefined}
             disabled={option.disabled}

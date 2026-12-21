@@ -401,15 +401,43 @@ export function hashIds(ids = []) {
   return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}`;
 }
 
+/** Label of a set of control types ("A + B"); a single type keeps its own name. */
+export const tiposLabel = (tipos = []) => tipos.join(" + ");
+
+/**
+ * Merges the daily responses of several types into one `dias` list for `buildAllGroup`.
+ * With more than one type every item carries its `tipoControle` (shown in the selector).
+ * @param {Array<{ dias?: object[] } | undefined>} respostas - `respostas[i]` belongs to `tipos[i]`
+ * @param {string[]} tipos
+ */
+export function mergeDiasDeTipos(respostas = [], tipos = []) {
+  const diasDe = (resposta) => (Array.isArray(resposta?.dias) ? resposta.dias : []);
+  if (tipos.length <= 1) return diasDe(respostas[0]);
+  return respostas.flatMap((resposta, index) => diasDe(resposta).map((dia) => ({
+    ...dia,
+    clientes: (dia.clientes || []).map((cliente) => ({
+      ...cliente,
+      itens: (cliente.itens || []).map((item) => ({ ...item, tipoControle: tipos[index] })),
+    })),
+  })));
+}
+
 /**
  * Share descriptor for the consolidated "Todos" package, from selected report ids.
  * A selection made of whole clients keeps the client-based key (so links created that
  * way can still be revoked); any partial selection gets a key derived from the ids.
  * @param {ReturnType<typeof buildAllGroup>} group
  * @param {string[]} reportIdsSelecionados
- * @param {string} tipoControle
+ * @param {string} tipoControle - type, or `tiposLabel(tipos)` for several
+ * @param {string[]} [tipos] - with more than one type the package is filtered by this list
  */
-export function buildAllShare(group, reportIdsSelecionados, tipoControle) {
+export function buildAllShare(group, reportIdsSelecionados, tipoControle, tipos = []) {
+  const share = buildAllShareBase(group, reportIdsSelecionados, tipoControle);
+  if (tipos.length <= 1) return share;
+  return { ...share, shareParams: { ...share.shareParams, tiposControle: tipos } };
+}
+
+function buildAllShareBase(group, reportIdsSelecionados, tipoControle) {
   const marcados = new Set(reportIdsSelecionados);
   const completos = group.clientes.filter((bucket) => {
     const ids = reportIdsOfBucket(bucket);

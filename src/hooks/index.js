@@ -1,6 +1,7 @@
 export { queryKeys } from "./queryKeys";
 export {
   useDiarios,
+  useDiariosDeTipos,
   usePacotePublico,
   usePastas,
   useRelatorio,

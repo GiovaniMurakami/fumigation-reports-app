@@ -351,6 +351,35 @@ describe("Dashboard", () => {
     expect(screen.queryByRole("checkbox", { name: "Registro a1 de Água Branca" })).not.toBeInTheDocument();
   });
 
+  it("combines several types on Todos into one package", async () => {
+    const { user } = setup();
+    await user.click(await screen.findByRole("tab", { name: "Todos" }));
+    expect(await screen.findByRole("heading", { name: "Carregamento — todos" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: /^Fumigação/ }));
+    expect(await screen.findByRole("heading", { name: "Carregamento + Fumigação — todos" })).toBeInTheDocument();
+    expect(relatoriosApi.listarDiarios).toHaveBeenCalledWith({ tipoControle: "Fumigação" });
+    expect(screen.getByRole("checkbox", { name: /^Carregamento/ })).toHaveAttribute("aria-checked", "true");
+
+    await user.click(await screen.findByRole("button", { name: "Ver relatórios de Fumi Cliente" }));
+    expect(screen.getByRole("checkbox", { name: "Registro f1 de Fumi Cliente" })).toHaveAccessibleDescription("Fumigação");
+    await user.click(screen.getByRole("checkbox", { name: "Selecionar todos os relatórios" }));
+    await user.click(screen.getByRole("button", { name: "Copiar pacote" }));
+
+    expect(await screen.findByText("Link do pacote (4 relatórios) copiado.")).toBeInTheDocument();
+    expect(pacotesApi.compartilharPacoteSemanal).toHaveBeenCalledWith(expect.objectContaining({
+      tipoControle: "Carregamento + Fumigação",
+      tiposControle: ["Carregamento", "Fumigação"],
+      cliente: "",
+      relatorioIds: ["a1", "a2", "f1", "z1"],
+    }));
+
+    await user.click(screen.getByRole("checkbox", { name: /^Carregamento/ }));
+    expect(await screen.findByRole("heading", { name: "Fumigação — todos" })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /^Fumigação/ }));
+    expect(screen.getByRole("heading", { name: "Fumigação — todos" })).toBeInTheDocument();
+  });
+
   it("shows share errors in the notice", async () => {
     pacotesApi.compartilharPacoteSemanal.mockRejectedValue(new Error("Sem permissão"));
     const { user } = setup();

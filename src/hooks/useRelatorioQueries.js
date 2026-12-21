@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import * as pacotesApi from "../services/pacotesApi";
 import * as relatoriosApi from "../services/relatoriosApi";
 import { queryKeys } from "./queryKeys";
@@ -80,6 +80,33 @@ export function useDiarios(filtros, options) {
     queryKey: queryKeys.relatorios.diarios(params),
     queryFn: () => relatoriosApi.listarDiarios(params),
     ...options,
+  });
+}
+
+/**
+ * `useDiarios` for several control types at once (one query per type, shared cache).
+ * `results[i]` belongs to `tipos[i]`; the flags aggregate every query.
+ * @param {object} filtros
+ * @param {string[]} tipos
+ */
+export function useDiariosDeTipos(filtros, tipos) {
+  return useQueries({
+    queries: tipos.map((tipoControle) => {
+      const params = compact({ ...filtros, tipoControle });
+      return {
+        queryKey: queryKeys.relatorios.diarios(params),
+        queryFn: () => relatoriosApi.listarDiarios(params),
+      };
+    }),
+    combine: (results) => ({
+      results,
+      isPending: results.some((result) => result.isPending),
+      isError: results.some((result) => result.isError),
+      error: results.find((result) => result.error)?.error ?? null,
+      isFetching: results.some((result) => result.isFetching),
+      hasAllData: results.every((result) => result.data),
+      refetch: (options) => Promise.all(results.map((result) => result.refetch(options))),
+    }),
   });
 }
 

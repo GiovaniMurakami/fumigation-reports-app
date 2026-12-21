@@ -1,14 +1,15 @@
 import { Layers } from "lucide-react";
-import { useMemo } from "react";
 import { useRememberedState } from "../../lib/viewMemory";
-import { useDiarios, usePastas, useRefetchOnFocus } from "../../hooks";
+import { useDiariosDeTipos, usePastas, useRefetchOnFocus } from "../../hooks";
 import { Button, DailySkeletonList, DateField, EmptyState, Pills } from "../ui";
 import {
   buildAllGroup,
   buildAllShare,
   buildOverviewFolders,
   dailyTipoOptions,
+  mergeDiasDeTipos,
   pruneReportSelection,
+  tiposLabel,
 } from "./dashboardUtils";
 import { DailyGroup } from "./DailyGroup";
 import { QueryError } from "./QueryError";
@@ -21,8 +22,8 @@ const NO_SELECTION = [];
 const EMPTY_PERIOD = { dataInicio: "", dataFim: "" };
 
 /**
- * "Todos" view: type pills, optional custom period (De/Até), and one consolidated
- * group with every report of the selected type for package sharing (incl. "Sem cliente").
+ * "Todos" view: type pills (several can be combined), optional custom period (De/Até), and one
+ * consolidated group with every report of the selected types for package sharing (incl. "Sem cliente").
  * Selection is per report: tick whole clients or expand a client to pick specific reports.
  * @param {object} props
  * @param {{ lote: string, dataOs: string }} props.filters
@@ -32,6 +33,9 @@ const EMPTY_PERIOD = { dataInicio: "", dataFim: "" };
  * @param {string[]} [props.tiposControle]
  */
 export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposControle }) {
+  const [tiposExtras, setTipos] = useRememberedState("all.tipos", []);
+  const tipos = tiposExtras.length > 1 ? tiposExtras : [tipoControle];
+  const label = tiposLabel(tipos);
   const [periodDraft, setPeriodDraft] = useRememberedState("all.periodDraft", EMPTY_PERIOD);
   const [period, setPeriod] = useRememberedState("all.period", EMPTY_PERIOD);
   const periodError = periodDraft.dataInicio && periodDraft.dataFim && periodDraft.dataFim < periodDraft.dataInicio
@@ -43,7 +47,7 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
     dataInicio: period.dataInicio,
     dataFim: period.dataFim,
   };
-  const diarios = useDiarios({ ...queryFilters, tipoControle });
+  const diarios = useDiariosDeTipos(queryFilters, tipos);
   const pastasQuery = usePastas(filters);
   const share = usePackageShare();
   useRefetchOnFocus(() => Promise.all([
@@ -51,15 +55,12 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
     pastasQuery.refetch({ cancelRefetch: false }),
   ]));
 
-  const group = useMemo(
-    () => buildAllGroup(
-      Array.isArray(diarios.data?.dias) ? diarios.data.dias : [],
-      tipoControle,
-      period,
-    ),
-    [diarios.data, tipoControle, period],
+  const group = buildAllGroup(
+    mergeDiasDeTipos(diarios.results.map((result) => result.data), tipos),
+    label,
+    period,
   );
-  const scope = JSON.stringify([filters.lote, filters.dataOs, period.dataInicio, period.dataFim, tipoControle]);
+  const scope = JSON.stringify([filters.lote, filters.dataOs, period.dataInicio, period.dataFim, label]);
   const [selected, setSelected] = useScopedState(scope, NO_SELECTION, "all.selected");
   const [open, setOpen] = useScopedState(scope, true, "all.open");
 
@@ -69,15 +70,20 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
     tipoControle,
   ).map((option) => ({
     ...option,
-    disabled: diarios.isPending && option.value !== tipoControle,
-    tooltip: option.count == null
-      ? `Ver todos os registros de ${option.label}`
-      : `${option.count} ${option.label} no filtro atual`,
+    disabled: diarios.isPending && !tipos.includes(option.value),
+    tooltip: tipos.includes(option.value)
+      ? (tipos.length > 1 ? `Remover ${option.label} do pacote` : `${option.label} selecionado`)
+      : `Incluir ${option.label} no pacote`,
   }));
 
-  const changeTipo = (next) => {
+  const toggleTipo = (valor) => {
+    const marcados = tipos.includes(valor) ? tipos.filter((tipo) => tipo !== valor) : [...tipos, valor];
+    if (!marcados.length) return;
+    const ordem = options.map((option) => option.value);
+    const proximos = [...marcados].sort((a, b) => ordem.indexOf(a) - ordem.indexOf(b));
     share.clearNotice();
-    onTipoChange(next);
+    setTipos(proximos);
+    if (!proximos.includes(tipoControle)) onTipoChange(proximos[0]);
   };
 
   const applyPeriod = () => {
@@ -99,7 +105,7 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
   const selection = group ? pruneReportSelection(selected, group.clientes) : [];
 
   let body;
-  if (diarios.isError && !diarios.data) {
+  if (diarios.isError && !diarios.hasAllData) {
     body = <QueryError error={diarios.error} onRetry={() => diarios.refetch()} retrying={diarios.isFetching} />;
   } else if (diarios.isPending) {
     body = <DailySkeletonList count={1} />;
@@ -107,7 +113,7 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
     body = (
       <EmptyState
         icon={<Layers className="size-6" />}
-        title={`Nenhum registro de ${tipoControle} encontrado`}
+        title={`Nenhum registro de ${label} encontrado`}
         description={hasPeriod
           ? "Não há registros deste tipo no período. Ajuste as datas ou limpe o período."
           : "Não há registros deste tipo no filtro. Escolha outro tipo, ajuste a data ou a busca."}
@@ -126,20 +132,24 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
         canWrite={canWrite}
         pendingAction={pending}
         copied={share.copiedKey === `${group.weekKey}::sel`}
-        onShare={(action) => share.run(buildAllShare(group, selection, tipoControle), action)}
+        onShare={(action) => share.run(buildAllShare(group, selection, label, tipos), action)}
       />
     );
   }
 
   return (
     <>
-      <Pills
-        aria-label="Filtrar por tipo de serviço"
-        options={options}
-        value={tipoControle}
-        onChange={changeTipo}
-        size="sm"
-      />
+      <div className="grid gap-1.5">
+        <Pills
+          aria-label="Tipos de serviço do pacote"
+          options={options}
+          value={tipos}
+          onChange={toggleTipo}
+          multiple
+          size="sm"
+        />
+        <p className="text-xs text-secondary-label">Toque em mais de um tipo para juntar no mesmo pacote.</p>
+      </div>
       <form
         className="grid gap-3 rounded-lg border border-separator bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
         onSubmit={(event) => {
@@ -168,9 +178,9 @@ export function AllView({ filters, tipoControle, onTipoChange, canWrite, tiposCo
         </div>
       </form>
       <SectionHeader
-        title={`${tipoControle} — todos`}
+        title={`${label} — todos`}
         loading={diarios.isPending}
-        total={group?.totalReports ?? (Number(diarios.data?.total) || 0)}
+        total={group?.totalReports ?? 0}
       />
       <ShareNotice notice={share.notice} />
       {body}
