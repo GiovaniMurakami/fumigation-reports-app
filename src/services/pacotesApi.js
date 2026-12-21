@@ -2,10 +2,19 @@ import { jsonBody, request } from "./httpClient";
 
 /**
  * POST /relatorios/semanais/compartilhar — shares a weekly package.
- * @param {{ weekKey: string, inicio?: string, fim?: string, tipoControle?: string, cliente?: string, relatorioIds: string[] }} params
+ * `tiposControle` (several types in one package) is sent only when informed.
+ * @param {{ weekKey: string, inicio?: string, fim?: string, tipoControle?: string, tiposControle?: string[], cliente?: string, relatorioIds: string[] }} params
  */
-export const compartilharPacoteSemanal = ({ weekKey, inicio = "", fim = "", tipoControle = "", cliente = "", relatorioIds }) =>
-  request("/relatorios/semanais/compartilhar", jsonBody("POST", { weekKey, inicio, fim, tipoControle, cliente, relatorioIds }));
+export const compartilharPacoteSemanal = ({ weekKey, inicio = "", fim = "", tipoControle = "", tiposControle, cliente = "", relatorioIds }) =>
+  request("/relatorios/semanais/compartilhar", jsonBody("POST", {
+    weekKey,
+    inicio,
+    fim,
+    tipoControle,
+    ...(tiposControle?.length ? { tiposControle } : {}),
+    cliente,
+    relatorioIds,
+  }));
 
 /**
  * DELETE /relatorios/semanais/compartilhar — revokes a weekly package.
